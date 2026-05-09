@@ -21,14 +21,17 @@ object Solver {
   def solve(sudoku: Array[Array[Option[Int]]]): Option[Array[Array[Int]]] = {
 
     /**
-     * Each slot on the Sudoku board has 9 associated variables (V0..V8),
-     * each variable Vi denoting whether the digit Vi was chosen for the
+     * Each slot on the Sudoku board has `width` associated variables (V0..V_{width-1}),
+     * each variable Vi denoting whether the digit (i+1) was chosen for the
      * respective slot.
      */
-    require(sudoku.length == 9)
-    require(sudoku.forall(row => row.length == 9))
+    val width = sudoku.length
+    val widthBase = math.sqrt(width).toInt
 
-    val vars = sudoku.map(row => row.map(_ => Array.fill(9)(propVar())))
+    require(widthBase > 1 && (widthBase * widthBase) == width)
+    require(sudoku.forall(row => row.length == width))
+
+    val vars = sudoku.map(row => row.map(_ => Array.fill(width)(propVar())))
 
     /**
      * There should be at least one digit chosen for each sudoku slot.
@@ -36,51 +39,53 @@ object Solver {
     val onePerEntry = vars.flatMap(row => row.map(vs => or(vs.toIndexedSeq: _*)))
 
     /**
-     * There must be at most one any digit in each 3x3 table.
-     * Here, `k` is the variable (digit), `i` and `j` are the coordinates of the 3x3 tables,
-     * `r1` and `r2` are row pairs within the 3x3 table, and `c1` and `c2` are pairs of
-     * columns within the 3x3 table.
+     * There must be at most one of any digit in each widthBase×widthBase box.
+     * Here, `k` is the digit, `i` and `j` are the box coordinates, and
+     * `r1`/`r2` are distinct rows within the box (r2 > r1), with `c1`/`c2`
+     * ranging over all column combinations within the box.
+     * Same-row pairs within a box are already covered by uniqueInRows.
      */
-    val uniqueInGrid1 =
+    val uniqueInGrid =
       for (
-        k <- 0 to 8; i <- 0 to 2; j <- 0 to 2; r <- 0 to 2;
-        c1 <- 0 to 1; c2 <- c1 + 1 to 2
+        k <- 0 to width-1; i <- 0 to widthBase-1; j <- 0 to widthBase-1; r1 <- 0 to widthBase-1;
+        c1 <- 0 to widthBase-1; c2 <- 0 to widthBase-1; r2 <- r1 + 1 to widthBase-1
+        if c1 != c2
       )
-        yield !vars(3 * i + r)(3 * j + c1)(k) || !vars(3 * i + r)(3 * j + c2)(k)
-
-    val uniqueInGrid2 =
-      for (
-        k <- 0 to 8; i <- 0 to 2; j <- 0 to 2; r1 <- 0 to 2;
-        c1 <- 0 to 2; c2 <- 0 to 2; r2 <- r1 + 1 to 2
-      )
-        yield !vars(3 * i + r1)(3 * j + c1)(k) || !vars(3 * i + r2)(3 * j + c2)(k)
+        yield !vars(widthBase * i + r1)(widthBase * j + c1)(k) || !vars(widthBase * i + r2)(widthBase * j + c2)(k)
 
     /**
-     * In the respective column, there should be at most one unique digit.
+     * In each column, each digit appears at most once.
      */
     val uniqueInColumns =
-      for (c <- 0 to 8; k <- 0 to 8; r1 <- 0 to 7; r2 <- r1 + 1 to 8)
+      for (c <- 0 to width-1; k <- 0 to width-1; r1 <- 0 to width-2; r2 <- r1 + 1 to width-1)
         yield !vars(r1)(c)(k) || !vars(r2)(c)(k)
 
     /**
-     * In the respective row, there should be at most one unique digit.
+     * In each row, each digit appears at most once.
      */
     val uniqueInRows =
-      for (r <- 0 to 8; k <- 0 to 8; c1 <- 0 to 7; c2 <- c1 + 1 to 8)
+      for (r <- 0 to width-1; k <- 0 to width-1; c1 <- 0 to width-2; c2 <- c1 + 1 to width-1)
         yield !vars(r)(c1)(k) || !vars(r)(c2)(k)
 
     /**
-     * Force entry with a possible number.
+     * Each cell contains at most one digit.
+     */
+    val atMostOnePerCell =
+      for (r <- 0 to width-1; c <- 0 to width-1; k1 <- 0 to width-2; k2 <- k1 + 1 to width-1)
+        yield !vars(r)(c)(k1) || !vars(r)(c)(k2)
+
+    /**
+     * Fix each pre-filled cell to its given digit.
      */
     val forcedEntries =
-      for (r <- 0 to 8; c <- 0 to 8 if sudoku(r)(c).isDefined)
+      for (r <- 0 to width-1; c <- 0 to width-1 if sudoku(r)(c).isDefined)
         yield or(vars(r)(c)(sudoku(r)(c).get - 1))
 
     /**
      * All constraints for a sudoku problem.
      */
-    val allConstraints = onePerEntry ++ uniqueInColumns ++ uniqueInRows ++
-      uniqueInGrid1 ++ uniqueInGrid2 ++ forcedEntries
+    val allConstraints = onePerEntry ++ atMostOnePerCell ++ uniqueInColumns ++ uniqueInRows ++
+      uniqueInGrid ++ forcedEntries
 
     /**
      * The whole grid should Satisfy all constraints.
@@ -91,59 +96,109 @@ object Solver {
 
 }
 
+class Generator(val widthBase: Int) {
+  require(widthBase > 1, "widthBase must be greater than 1")
+
+  val width: Int = widthBase * widthBase
+
+  private def unusedInBox(r: Int, c: Int, sudoku: Array[Array[Option[Int]]]): Set[Int] = {
+    val boxR = r / widthBase * widthBase
+    val boxC = c / widthBase * widthBase
+    var output = (1 to width).toSet
+    for (r <- boxR until boxR + widthBase; c <- boxC until boxC + widthBase)
+      output -= sudoku(r)(c).getOrElse(0)
+    output
+  }
+
+  private def unusedInRow(r: Int, sudoku: Array[Array[Option[Int]]]): Set[Int] = {
+    var output = (1 to width).toSet
+    for (c <- 0 until width) output -= sudoku(r)(c).getOrElse(0)
+    output
+  }
+
+  private def unusedInCol(c: Int, sudoku: Array[Array[Option[Int]]]): Set[Int] = {
+    var output = (1 to width).toSet
+    for (r <- 0 until width) output -= sudoku(r)(c).getOrElse(0)
+    output
+  }
+
+  /*
+  Generator of sudoku
+  */
+  def generate(seed: Int): Array[Array[Int]] = {
+    val sudoku = Array.fill[Option[Int]](width, width)(None)
+    val rng = new scala.util.Random(seed)
+
+    // Generate the widthBase diagonal blocks with a random permutation each
+    for (b <- 0 until width by widthBase) {
+      val nums = rng.shuffle((1 to width).toList)
+      var idx = 0
+      for (r <- b until b + widthBase; c <- b until b + widthBase) {
+        sudoku(r)(c) = Some(nums(idx))
+        idx += 1
+      }
+    }
+
+    // Fill remaining cells using backtracking
+    def fill(cells: List[(Int, Int)]): Boolean = cells match {
+      case Nil => true
+      case (r, c) :: rest =>
+        val candidates = rng.shuffle((unusedInBox(r, c, sudoku) & unusedInRow(r, sudoku) & unusedInCol(c, sudoku)).toList)
+        candidates.exists { v =>
+          sudoku(r)(c) = Some(v)
+          if (fill(rest)) true
+          else { sudoku(r)(c) = None; false }
+        }
+    }
+
+    val emptyCells = (for (r <- 0 until width; c <- 0 until width if sudoku(r)(c).isEmpty) yield (r, c)).toList
+
+    if (!fill(emptyCells)) return generate(seed + 1)
+
+    sudoku.map(_.map(_.get))
+  }
+
+  def punchHoles(filledGrid: Array[Array[Int]], holeCount: Int, seed: Int): Array[Array[Option[Int]]] = {
+    val rng = new scala.util.Random(seed)
+    val puzzle = filledGrid.map(_.map(v => Some(v): Option[Int]))
+    for (_ <- 0 until holeCount) {
+      val r = rng.nextInt(this.width)
+      val c = rng.nextInt(this.width)
+      puzzle(r)(c) = None
+    }
+    puzzle
+  }
+}
+
 @Name("scala-doku")
 @Group("scala")
 @Group("scala-sat")
 @Summary("Solves Sudoku Puzzles using Scala collections.")
 @Licenses(Array(License.MIT))
 @Repetitions(20)
+@Parameter(name = "width_base", defaultValue = "3")
 @Configuration(name = "test")
 @Configuration(name = "jmh")
 final class ScalaDoku extends Benchmark {
+  private var generator: Generator = _
 
-  /*
-   * An arbitrary solved sudoku puzzle. The puzzle is copied and some entries
-   * are changed to have an unsolved version for the algorithm to solve it again.
-   */
-  private val SOLVED_PUZZLE = Array(
-    Array(6, 7, 9, 2, 8, 5, 3, 1, 4),
-    Array(1, 4, 8, 9, 6, 3, 5, 2, 7),
-    Array(2, 3, 5, 1, 7, 4, 8, 6, 9),
-    Array(5, 6, 4, 3, 1, 9, 2, 7, 8),
-    Array(8, 1, 3, 5, 2, 7, 4, 9, 6),
-    Array(9, 2, 7, 8, 4, 6, 1, 5, 3),
-    Array(3, 8, 6, 7, 5, 1, 9, 4, 2),
-    Array(7, 5, 2, 4, 9, 8, 6, 3, 1),
-    Array(4, 9, 1, 6, 3, 2, 7, 8, 5)
-  )
-
+  private var puzzleSolved: Array[Array[Int]] = _
   private var puzzleWithAFewHoles: Array[Array[Option[Int]]] = _
-
   private var puzzleWithOneHole: Array[Array[Option[Int]]] = _
 
-  private def preparePuzzleWithAFewHoles() = {
-    val result = SOLVED_PUZZLE.map(row => row.map(i => Some(i): Option[Int]))
-    result(0)(0) = None
-    result(4)(8) = None
-    result(7)(7) = None
-    result
-  }
-
-  private def preparePuzzleWithOneHole() = {
-    val result = SOLVED_PUZZLE.map(row => row.map(i => Some(i): Option[Int]))
-    result(2)(7) = None
-    result
-  }
+  private val SEED = 42
 
   override def setUpBeforeAll(c: BenchmarkContext): Unit = {
-    puzzleWithAFewHoles = preparePuzzleWithAFewHoles()
-    puzzleWithOneHole = preparePuzzleWithOneHole()
+    generator = new Generator(c.parameter("width_base").toInteger)
+    puzzleSolved = generator.generate(SEED)
+    puzzleWithOneHole = generator.punchHoles(puzzleSolved, 1, SEED)
+    puzzleWithAFewHoles = generator.punchHoles(puzzleSolved, generator.width, SEED)
   }
 
   override def run(c: BenchmarkContext): BenchmarkResult = {
     Validators.compound(
-      new DokuResult(Solver.solve(puzzleWithAFewHoles), SOLVED_PUZZLE),
-      new DokuResult(Solver.solve(puzzleWithOneHole), SOLVED_PUZZLE)
+      new DokuResult(Solver.solve(puzzleWithAFewHoles), puzzleSolved),
+      new DokuResult(Solver.solve(puzzleWithOneHole), puzzleSolved)
     )
   }
 
