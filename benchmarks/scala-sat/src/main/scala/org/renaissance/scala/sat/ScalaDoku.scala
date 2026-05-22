@@ -161,10 +161,14 @@ class Generator(val widthBase: Int) {
   def punchHoles(filledGrid: Array[Array[Int]], holeCount: Int, seed: Int): Array[Array[Option[Int]]] = {
     val rng = new scala.util.Random(seed)
     val puzzle = filledGrid.map(_.map(v => Some(v): Option[Int]))
-    for (_ <- 0 until holeCount) {
+    var remainingHoles = holeCount
+    while (remainingHoles > 0) {
       val r = rng.nextInt(this.width)
       val c = rng.nextInt(this.width)
-      puzzle(r)(c) = None
+      if (puzzle(r)(c).isDefined) {
+        puzzle(r)(c) = None
+        remainingHoles -= 1
+      }
     }
     puzzle
   }
