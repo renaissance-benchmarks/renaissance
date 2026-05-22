@@ -196,7 +196,7 @@ final class ScalaDoku extends Benchmark {
     generator = new Generator(c.parameter("width_base").toInteger)
     puzzleSolved = generator.generate(SEED)
     puzzleWithOneHole = generator.punchHoles(puzzleSolved, 1, SEED)
-    puzzleWithAFewHoles = generator.punchHoles(puzzleSolved, generator.width, SEED)
+    puzzleWithAFewHoles = generator.punchHoles(puzzleSolved, 3, SEED)
   }
 
   override def run(c: BenchmarkContext): BenchmarkResult = {
