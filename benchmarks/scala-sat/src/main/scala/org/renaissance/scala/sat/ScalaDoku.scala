@@ -45,41 +45,56 @@ object Solver {
      * ranging over all column combinations within the box.
      * Same-row pairs within a box are already covered by uniqueInRows.
      */
-    val uniqueInGrid =
-      for (
-        k <- 0 to width-1; i <- 0 to widthBase-1; j <- 0 to widthBase-1; r1 <- 0 to widthBase-1;
-        c1 <- 0 to widthBase-1; c2 <- 0 to widthBase-1; r2 <- r1 + 1 to widthBase-1
-        if c1 != c2
-      )
-        yield !vars(widthBase * i + r1)(widthBase * j + c1)(k) || !vars(widthBase * i + r2)(widthBase * j + c2)(k)
+    val uniqueInGrid = for {
+      k <- 0 to width - 1
+      i <- 0 to widthBase - 1
+      j <- 0 to widthBase - 1
+      r1 <- 0 to widthBase - 1
+      c1 <- 0 to widthBase - 1
+      c2 <- 0 to widthBase - 1
+      r2 <- r1 + 1 to widthBase - 1
+      if c1 != c2
+    } yield !vars(widthBase * i + r1)(widthBase * j + c1)(k) ||
+      !vars(widthBase * i + r2)(widthBase * j + c2)(k)
 
     /**
      * In each column, each digit appears at most once.
      */
-    val uniqueInColumns =
-      for (c <- 0 to width-1; k <- 0 to width-1; r1 <- 0 to width-2; r2 <- r1 + 1 to width-1)
-        yield !vars(r1)(c)(k) || !vars(r2)(c)(k)
+    val uniqueInColumns = for {
+      c <- 0 to width - 1
+      k <- 0 to width - 1
+      r1 <- 0 to width - 2;
+      r2 <- r1 + 1 to width - 1
+    } yield !vars(r1)(c)(k) || !vars(r2)(c)(k)
 
     /**
      * In each row, each digit appears at most once.
      */
-    val uniqueInRows =
-      for (r <- 0 to width-1; k <- 0 to width-1; c1 <- 0 to width-2; c2 <- c1 + 1 to width-1)
-        yield !vars(r)(c1)(k) || !vars(r)(c2)(k)
+    val uniqueInRows = for {
+      r <- 0 to width - 1
+      k <- 0 to width - 1
+      c1 <- 0 to width - 2;
+      c2 <- c1 + 1 to width - 1
+    } yield !vars(r)(c1)(k) || !vars(r)(c2)(k)
 
     /**
      * Each cell contains at most one digit.
      */
-    val atMostOnePerCell =
-      for (r <- 0 to width-1; c <- 0 to width-1; k1 <- 0 to width-2; k2 <- k1 + 1 to width-1)
-        yield !vars(r)(c)(k1) || !vars(r)(c)(k2)
+    val atMostOnePerCell = for {
+      r <- 0 to width - 1
+      c <- 0 to width - 1
+      k1 <- 0 to width - 2;
+      k2 <- k1 + 1 to width - 1
+    } yield !vars(r)(c)(k1) || !vars(r)(c)(k2)
 
     /**
      * Fix each pre-filled cell to its given digit.
      */
-    val forcedEntries =
-      for (r <- 0 to width-1; c <- 0 to width-1 if sudoku(r)(c).isDefined)
-        yield or(vars(r)(c)(sudoku(r)(c).get - 1))
+    val forcedEntries = for {
+      r <- 0 to width - 1
+      c <- 0 to width - 1
+      if sudoku(r)(c).isDefined
+    } yield or(vars(r)(c)(sudoku(r)(c).get - 1))
 
     /**
      * All constraints for a sudoku problem.
@@ -104,27 +119,36 @@ class Generator(val widthBase: Int) {
   private def unusedInBox(r: Int, c: Int, sudoku: Array[Array[Option[Int]]]): Set[Int] = {
     val boxR = r / widthBase * widthBase
     val boxC = c / widthBase * widthBase
+
     var output = (1 to width).toSet
-    for (r <- boxR until boxR + widthBase; c <- boxC until boxC + widthBase)
+    for (r <- boxR until boxR + widthBase; c <- boxC until boxC + widthBase) {
       output -= sudoku(r)(c).getOrElse(0)
+    }
+
     output
   }
 
   private def unusedInRow(r: Int, sudoku: Array[Array[Option[Int]]]): Set[Int] = {
     var output = (1 to width).toSet
-    for (c <- 0 until width) output -= sudoku(r)(c).getOrElse(0)
+    for (c <- 0 until width) {
+      output -= sudoku(r)(c).getOrElse(0)
+    }
+
     output
   }
 
   private def unusedInCol(c: Int, sudoku: Array[Array[Option[Int]]]): Set[Int] = {
     var output = (1 to width).toSet
-    for (r <- 0 until width) output -= sudoku(r)(c).getOrElse(0)
+    for (r <- 0 until width) {
+      output -= sudoku(r)(c).getOrElse(0)
+    }
+
     output
   }
 
   /*
-  Generator of sudoku
-  */
+   * Generator of sudoku
+   */
   def generate(seed: Int): Array[Array[Int]] = {
     val sudoku = Array.fill[Option[Int]](width, width)(None)
     val rng = new scala.util.Random(seed)
@@ -140,25 +164,40 @@ class Generator(val widthBase: Int) {
     }
 
     // Fill remaining cells using backtracking
-    def fill(cells: List[(Int, Int)]): Boolean = cells match {
-      case Nil => true
-      case (r, c) :: rest =>
-        val candidates = rng.shuffle((unusedInBox(r, c, sudoku) & unusedInRow(r, sudoku) & unusedInCol(c, sudoku)).toList)
-        candidates.exists { v =>
-          sudoku(r)(c) = Some(v)
-          if (fill(rest)) true
-          else { sudoku(r)(c) = None; false }
-        }
+    def fill(cells: List[(Int, Int)]): Boolean =
+      cells match {
+        case Nil => true
+        case (r, c) :: rest =>
+          val candidates = rng.shuffle(
+            (unusedInBox(r, c, sudoku) & unusedInRow(r, sudoku) & unusedInCol(c, sudoku)).toList
+          )
+          candidates.exists { v =>
+            sudoku(r)(c) = Some(v)
+            if (fill(rest)) true
+            else { sudoku(r)(c) = None; false }
+          }
+      }
+
+    val emptyCells = (
+      for {
+        r <- 0 until width
+        c <- 0 until width
+        if sudoku(r)(c).isEmpty
+      } yield (r, c)
+    ).toList
+
+    if (!fill(emptyCells)) {
+      return generate(seed + 1)
     }
-
-    val emptyCells = (for (r <- 0 until width; c <- 0 until width if sudoku(r)(c).isEmpty) yield (r, c)).toList
-
-    if (!fill(emptyCells)) return generate(seed + 1)
 
     sudoku.map(_.map(_.get))
   }
 
-  def punchHoles(filledGrid: Array[Array[Int]], holeCount: Int, seed: Int): Array[Array[Option[Int]]] = {
+  def punchHoles(
+    filledGrid: Array[Array[Int]],
+    holeCount: Int,
+    seed: Int
+  ): Array[Array[Option[Int]]] = {
     val rng = new scala.util.Random(seed)
     val puzzle = filledGrid.map(_.map(v => Some(v): Option[Int]))
     var remainingHoles = holeCount
