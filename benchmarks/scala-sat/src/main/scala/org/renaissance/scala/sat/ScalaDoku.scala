@@ -14,33 +14,35 @@ import org.renaissance.License
 @Summary("Solves Sudoku Puzzles using Scala collections.")
 @Licenses(Array(License.MIT))
 @Repetitions(20)
-@Parameter(name = "box_width", defaultValue = "3")
+@Parameter(name = "box_width", defaultValue = "4")
+@Parameter(
+  name = "hole_counts",
+  defaultValue = "128,160,192",
+  summary = "Comma-separated hole counts; one puzzle is solved and validated per entry."
+)
 @Configuration(name = "test")
 @Configuration(name = "jmh")
 final class ScalaDoku extends Benchmark {
   private var generator: Generator = _
-
-  private var puzzleSolved: Array[Array[Int]] = _
-  private var puzzleWithAFewHoles: Array[Array[Option[Int]]] = _
-  private var puzzleWithOneHole: Array[Array[Option[Int]]] = _
+  private var puzzles: IndexedSeq[Array[Array[Option[Int]]]] = _
 
   private val SEED = 42
 
   override def setUpBeforeAll(c: BenchmarkContext): Unit = {
+    import scala.jdk.CollectionConverters.ListHasAsScala
+
     generator = new Generator(c.parameter("box_width").toInteger)
-    puzzleSolved = generator.generate(SEED)
-    puzzleWithOneHole = generator.punchHoles(puzzleSolved, 1, SEED)
-    puzzleWithAFewHoles = generator.punchHoles(puzzleSolved, 3, SEED)
+    val holeCounts = c.parameter("hole_counts").toList(_.toInt).asScala.toIndexedSeq
+
+    val puzzleSolved = generator.generate(SEED)
+    puzzles = holeCounts.map(holes => generator.punchHoles(puzzleSolved, holes, SEED))
   }
 
   override def run(c: BenchmarkContext): BenchmarkResult = {
     Validators.compound(
-      new DokuResult(
-        Solver.solve(puzzleWithAFewHoles),
-        puzzleWithAFewHoles,
-        generator.boxWidth
-      ),
-      new DokuResult(Solver.solve(puzzleWithOneHole), puzzleWithOneHole, generator.boxWidth)
+      puzzles.map(puzzle =>
+        new DokuResult(Solver.solve(puzzle), puzzle, generator.boxWidth)
+      ): _*
     )
   }
 

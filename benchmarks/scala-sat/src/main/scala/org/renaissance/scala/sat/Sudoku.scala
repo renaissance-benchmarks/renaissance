@@ -11,6 +11,8 @@ final class Sudoku(val boxWidth: Int) {
 
   val width: Int = boxWidth * boxWidth
 
+  val cellCount: Int = width * width
+
   /*
    * All cells of the grid in row-major order.
    */

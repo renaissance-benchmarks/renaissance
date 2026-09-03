@@ -5,6 +5,8 @@ class Generator(val boxWidth: Int) {
 
   val width: Int = boxWidth * boxWidth
 
+  private val sudoku = new Sudoku(boxWidth)
+
   private def unusedInBox(r: Int, c: Int, sudoku: Array[Array[Option[Int]]]): Set[Int] = {
     val boxR = r / boxWidth * boxWidth
     val boxC = c / boxWidth * boxWidth
@@ -82,34 +84,45 @@ class Generator(val boxWidth: Int) {
     sudoku.map(_.map(_.get))
   }
 
+  /*
+   * Returns a copy of the solved grid with holeCount cells cleared, spread
+   * evenly across the boxes.
+   */
   def punchHoles(
     filledGrid: Array[Array[Int]],
     holeCount: Int,
     seed: Int
   ): Array[Array[Option[Int]]] = {
     require(
-      holeCount >= 0 && holeCount <= width,
-      s"holeCount must be between 0 and $width (one hole per box), was $holeCount"
+      holeCount >= 0 && holeCount <= sudoku.cellCount,
+      s"holeCount must be between 0 and ${sudoku.cellCount}, was $holeCount"
     )
 
     val rng = new scala.util.Random(seed)
-    val puzzle = filledGrid.map(_.map(v => Some(v): Option[Int]))
-
-    // Punching more than one hole per box can create an "unavoidable set"
-    // (e.g. a 2x2 rectangle spanning two boxes) that admits more than one
-    // solution, so at most one clue is removed from each box.
-    val punchedBoxes = scala.collection.mutable.Set[Int]()
-    var remainingHoles = holeCount
-    while (remainingHoles > 0) {
-      val r = rng.nextInt(this.width)
-      val c = rng.nextInt(this.width)
-      val box = (r / boxWidth) * boxWidth + (c / boxWidth)
-      if (puzzle(r)(c).isDefined && !punchedBoxes.contains(box)) {
-        puzzle(r)(c) = None
-        punchedBoxes += box
-        remainingHoles -= 1
-      }
-    }
-    puzzle
+    val boxCellOrder = sudoku.boxes.map(rng.shuffle(_))
+    val holes = holeCoordinates(boxCellOrder, holeCount)
+    withHoles(filledGrid, holes)
   }
+
+  /*
+   * Selects holeCount coordinates in rounds instead of completely at random,
+   * which keeps clue density roughly even across the grid. Round 0 takes the
+   * first cell of every box, round 1 the second cell of every box, and so on.
+   */
+  private def holeCoordinates(
+    boxCellOrder: IndexedSeq[IndexedSeq[(Int, Int)]],
+    holeCount: Int
+  ): Set[(Int, Int)] =
+    boxCellOrder.transpose.flatten.take(holeCount).toSet
+
+  /*
+   * Returns a copy of the grid with None at the given coordinates.
+   */
+  private def withHoles(
+    grid: Array[Array[Int]],
+    holes: Set[(Int, Int)]
+  ): Array[Array[Option[Int]]] =
+    sudoku.tabulate { (row, col) =>
+      if (holes((row, col))) None else Some(grid(row)(col))
+    }
 }
