@@ -22,9 +22,15 @@ class SudokuSuite extends AnyFunSuite {
     }
   }
 
+  test("cell count is the number of cells in the grid") {
+    forEachSudoku { sudoku =>
+      assert(sudoku.cellCount === sudoku.cells.size)
+    }
+  }
+
   test("cells are all distinct cells of the grid in row-major order") {
     forEachSudoku { sudoku =>
-      assert(sudoku.cells.size === sudoku.width * sudoku.width)
+      assert(sudoku.cells.size === sudoku.cellCount)
       assert(sudoku.cells.distinct === sudoku.cells)
       assert(sudoku.cells.sorted === sudoku.cells)
       assert(sudoku.cells.forall { case (row, col) =>
