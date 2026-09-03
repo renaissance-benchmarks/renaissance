@@ -38,11 +38,12 @@ class Generator(val widthBase: Int) {
   }
 
   /*
-   * Generator of sudoku
+   * Generator of sudoku. Takes the random source from the caller instead of
+   * a seed, so that the caller decides how the state of `rng` is shared or
+   * split across calls.
    */
-  def generate(seed: Int): Array[Array[Int]] = {
+  def generate(rng: scala.util.Random): Array[Array[Int]] = {
     val sudoku = Array.fill[Option[Int]](width, width)(None)
-    val rng = new scala.util.Random(seed)
 
     // Generate the widthBase diagonal blocks with a random permutation each
     for (b <- 0 until width by widthBase) {
@@ -78,7 +79,11 @@ class Generator(val widthBase: Int) {
     ).toList
 
     if (!fill(emptyCells)) {
-      return generate(seed + 1)
+      //
+      // Retry on the same rng, which has advanced past the failed attempt and
+      // so produces different draws without a new seed.
+      //
+      return generate(rng)
     }
 
     sudoku.map(_.map(_.get))
@@ -86,19 +91,19 @@ class Generator(val widthBase: Int) {
 
   /*
    * Returns a copy of the solved grid with holeCount cells cleared, spread
-   * evenly across the boxes.
+   * evenly across the boxes. The random source is supplied by the caller so
+   * that puzzles punched from the same grid can use independent sources.
    */
   def punchHoles(
     filledGrid: Array[Array[Int]],
     holeCount: Int,
-    seed: Int
+    rng: scala.util.Random
   ): Array[Array[Option[Int]]] = {
     require(
       holeCount >= 0 && holeCount <= sudoku.cellCount,
       s"holeCount must be between 0 and ${sudoku.cellCount}, was $holeCount"
     )
 
-    val rng = new scala.util.Random(seed)
     val boxCellOrder = sudoku.boxes.map(rng.shuffle(_))
     val holes = holeCoordinates(boxCellOrder, holeCount)
     withHoles(filledGrid, holes)
