@@ -1,5 +1,7 @@
 package org.renaissance.scala.sat
 
+import scala.reflect.ClassTag
+
 /**
  * The structure of a Sudoku grid with boxes of boxWidth x boxWidth cells,
  * described by cell coordinates. A cell is a (row, col) pair.
@@ -55,4 +57,29 @@ final class Sudoku(val boxWidth: Int) {
    */
   def boxCellsOf(row: Int, col: Int): IndexedSeq[(Int, Int)] =
     boxCellsAt((row / boxWidth) * boxWidth, (col / boxWidth) * boxWidth)
+
+  /**
+   * Returns the cells that share a row, column or box with the given cell,
+   * excluding the cell itself.
+   */
+  def peersOf(row: Int, col: Int): IndexedSeq[(Int, Int)] =
+    (rowCells(row) ++ columnCells(col) ++ boxCellsOf(row, col)).distinct.filter(_ != (row, col))
+
+  /**
+   * Returns a grid with the value computed by `valueAt` for each cell.
+   */
+  def tabulate[T: ClassTag](valueAt: (Int, Int) => T): Array[Array[T]] =
+    Array.tabulate(width, width)(valueAt)
+
+  /**
+   * Returns the cells without a value in the grid in row-major order.
+   */
+  def emptyCells(grid: Array[Array[Option[Int]]]): IndexedSeq[(Int, Int)] =
+    cells.filter { case (row, col) => grid(row)(col).isEmpty }
+
+  /**
+   * Returns the values that do not occur in any of the given cells.
+   */
+  def unusedIn(grid: Array[Array[Option[Int]]], cells: Iterable[(Int, Int)]): Set[Int] =
+    (1 to width).toSet -- cells.flatMap { case (row, col) => grid(row)(col) }
 }

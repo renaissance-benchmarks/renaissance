@@ -77,4 +77,64 @@ class SudokuSuite extends AnyFunSuite {
       }
     }
   }
+
+  test("peers are the other cells of the row, column and box of the cell") {
+    forEachSudoku { sudoku =>
+      for (cell @ (row, col) <- sudoku.cells) {
+        val expected =
+          (sudoku.rows(row) ++ sudoku.columns(col) ++ sudoku.boxCellsOf(row, col)).toSet - cell
+
+        val peers = sudoku.peersOf(row, col)
+        assert(peers.toSet === expected)
+        assert(peers.distinct.size === peers.size)
+      }
+    }
+  }
+
+  test("peers of a cell number 2 * (width - 1) + (boxWidth - 1)^2") {
+    forEachSudoku { sudoku =>
+      val expected = 2 * (sudoku.width - 1) + (sudoku.boxWidth - 1) * (sudoku.boxWidth - 1)
+      for ((row, col) <- sudoku.cells) {
+        assert(sudoku.peersOf(row, col).size === expected)
+      }
+    }
+  }
+
+  test("peers are symmetric") {
+    forEachSudoku { sudoku =>
+      for ((row, col) <- sudoku.cells; (peerRow, peerCol) <- sudoku.peersOf(row, col)) {
+        assert(sudoku.peersOf(peerRow, peerCol).contains((row, col)))
+      }
+    }
+  }
+
+  test("tabulate creates a grid with the computed value in each cell") {
+    forEachSudoku { sudoku =>
+      val grid = sudoku.tabulate((row, col) => 100 * row + col)
+
+      assert(grid.length === sudoku.width)
+      assert(grid.forall(_.length == sudoku.width))
+      assert(sudoku.cells.forall { case (row, col) => grid(row)(col) == 100 * row + col })
+    }
+  }
+
+  test("empty cells are the cells without a value in row-major order") {
+    val sudoku = new Sudoku(2)
+    val grid = Array.fill[Option[Int]](4, 4)(Some(1))
+    grid(0)(3) = None
+    grid(2)(1) = None
+
+    assert(sudoku.emptyCells(grid) === Seq((0, 3), (2, 1)))
+  }
+
+  test("values unused in the cells are the values missing from them") {
+    val sudoku = new Sudoku(2)
+    val grid = Array.fill[Option[Int]](4, 4)(None)
+    grid(0)(0) = Some(1)
+    grid(0)(1) = Some(3)
+    grid(1)(0) = Some(3)
+
+    assert(sudoku.unusedIn(grid, sudoku.boxCellsAt(0, 0)) === Set(2, 4))
+    assert(sudoku.unusedIn(grid, sudoku.rowCells(3)) === Set(1, 2, 3, 4))
+  }
 }

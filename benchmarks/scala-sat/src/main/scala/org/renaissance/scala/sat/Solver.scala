@@ -12,25 +12,42 @@ object Solver {
    * Solver takes a sudoku problem as a matrix of optional integers
    * and fills in the missing values to form a correct Sudoku grid.
    */
-  def solve(sudoku: Array[Array[Option[Int]]]): Option[Array[Array[Int]]] = {
+  def solve(puzzle: Array[Array[Option[Int]]]): Option[Array[Array[Int]]] = {
 
-    val width = sudoku.length
+    val width = puzzle.length
     val boxWidth = math.sqrt(width).toInt
 
     require(boxWidth > 1 && (boxWidth * boxWidth) == width)
-    require(sudoku.forall(row => row.length == width))
+    require(puzzle.forall(row => row.length == width))
+
+    val sudoku = new Sudoku(boxWidth)
 
     /**
-     * `hasValue(r)(c)(k)` is true iff value `k+1` is placed in cell `(r,c)`.
+     * Only the empty cells need a SAT variable. The value of a given cell
+     * contributes nothing to search. Each empty cell only needs a variable
+     * for the values it could still hold (instead of all `width` values).
+     * This makes the encoding scale with the number of holes. For a puzzle
+     * with a few holes with a single candidate each, solving becomes pure
+     * elimination instead of a search over a `width`^3-variable encoding.
      */
-    val hasValue = sudoku.map(row => row.map(_ => Array.fill(width)(propVar())))
+    val holes: IndexedSeq[(Int, Int)] = sudoku.emptyCells(puzzle)
+
+    val candidates: Map[(Int, Int), Set[Int]] =
+      holes.map {
+        case (row, col) => (row, col) -> sudoku.unusedIn(puzzle, sudoku.peersOf(row, col))
+      }.toMap
 
     /**
-     * There should be at least one value chosen for each sudoku slot.
-     * Together with [[atMostOnePerCell]], this makes exactly one.
+     * `hasValue(row, col, k)` is true iff value `k+1` is placed in
+     * hole `(row,col)`. Only defined where `k+1` is still a candidate
+     * for that hole.
      */
-    val atLeastOnePerCell =
-      hasValue.flatMap(row => row.map(values => or(values.toIndexedSeq: _*)))
+    val hasValue = (
+      for {
+        (row, col) <- holes
+        k <- candidates((row, col))
+      } yield (row, col, k) -> propVar()
+    ).toMap
 
     /**
      * Encodes "at most one of `literals` is true" using the sequential
@@ -65,86 +82,75 @@ object Solver {
     }
 
     /**
-     * There must be at most one of any value in each boxWidth×boxWidth box.
-     * Here, `k` is the value, `i` and `j` are the box coordinates, and `r`
-     * and `c` are the row/column coordinates within the box.
-     *
-     * This covers every pair of cells in the box, including same-row and
-     * same-column pairs already implied by [[uniqueInRows]]/[[uniqueInColumns]].
-     * The redundant clauses do not affect correctness, just increases clause
-     * count a bit.
-     *
-     * The pairwise encoding skipped those clauses, but [[atMostOne]] takes a
-     * flat set of literals, not a curated set of pairs, so there is no clean
-     * way to exclude them here.
+     * There should be at least one value chosen for each hole.
+     * Together with [[atMostOnePerCell]], this makes exactly one.
      */
-    val uniqueInBox = (
-      for {
-        k <- 0 until width
-        i <- 0 until boxWidth
-        j <- 0 until boxWidth
-      } yield atMostOne(
-        for {
-          r <- 0 until boxWidth
-          c <- 0 until boxWidth
-        } yield hasValue(boxWidth * i + r)(boxWidth * j + c)(k)
-      )
-    ).flatten
+    val atLeastOnePerCell =
+      holes.map {
+        case (row, col) =>
+          or(candidates((row, col)).toIndexedSeq.map(k => hasValue((row, col, k))): _*)
+      }
 
     /**
-     * In each column, each value appears at most once.
-     */
-    val uniqueInColumns = (
-      for {
-        c <- 0 until width
-        k <- 0 until width
-      } yield atMostOne((0 until width).map(r => hasValue(r)(c)(k)))
-    ).flatten
-
-    /**
-     * In each row, each value appears at most once.
-     */
-    val uniqueInRows = (
-      for {
-        r <- 0 until width
-        k <- 0 until width
-      } yield atMostOne((0 until width).map(c => hasValue(r)(c)(k)))
-    ).flatten
-
-    /**
-     * Each cell contains at most one value. Together with atLeastOnePerCell,
+     * Each hole contains at most one value. Together with atLeastOnePerCell,
      * this makes exactly one.
      */
-    val atMostOnePerCell = (
-      for {
-        r <- 0 until width
-        c <- 0 until width
-      } yield atMostOne(hasValue(r)(c).toIndexedSeq)
-    ).flatten
+    val atMostOnePerCell =
+      holes.flatMap {
+        case (row, col) =>
+          atMostOne(candidates((row, col)).toIndexedSeq.map(k => hasValue((row, col, k))))
+      }
 
     /**
-     * Each pre-filled cell is fixed to its given value.
+     * For each value, at most one hole in a given row/column/box may hold
+     * it. Only holes whose candidate set still includes that value are
+     * considered, because a hole that can no longer hold it has no variable for
+     * it and is excluded without needing a clause to rule it out.
      */
-    val givenValues =
-      for {
-        r <- 0 until width;
-        c <- 0 until width
-        if sudoku(r)(c).isDefined
-      } yield or(hasValue(r)(c)(sudoku(r)(c).get - 1))
+    def uniqueInUnits(units: IndexedSeq[IndexedSeq[(Int, Int)]]): IndexedSeq[Formula] =
+      units.flatMap { cells =>
+        (1 to width).flatMap { k =>
+          atMostOne(cells.collect {
+            case (row, col) if candidates((row, col)).contains(k) => hasValue((row, col, k))
+          })
+        }
+      }
+
+    val isHole: Set[(Int, Int)] = holes.toSet
+
+    def holesIn(units: IndexedSeq[IndexedSeq[(Int, Int)]]): IndexedSeq[IndexedSeq[(Int, Int)]] =
+      units.map(_.filter(isHole))
 
     /**
-     * All constraints for a sudoku problem.
+     * There must be at most one of any value in each boxWidth-by-boxWidth box.
+     *
+     * This covers every pair of holes in the box, including same-row and
+     * same-column pairs already implied by [[uniqueInRows]]/[[uniqueInColumns]].
+     * The redundant clauses do not affect correctness but increase the clause
+     * count slightly.
+     */
+    val uniqueInBox = uniqueInUnits(holesIn(sudoku.boxes))
+    val uniqueInColumns = uniqueInUnits(holesIn(sudoku.columns))
+    val uniqueInRows = uniqueInUnits(holesIn(sudoku.rows))
+
+    /**
+     * All constraints for a sudoku problem. Given cells need no clauses at
+     * all, because their value is fixed by construction and not by the solver.
      */
     val allConstraints = atLeastOnePerCell ++ atMostOnePerCell ++ uniqueInColumns ++
-      uniqueInRows ++ uniqueInBox ++ givenValues
+      uniqueInRows ++ uniqueInBox
 
     /**
      * The whole grid should satisfy all constraints.
      */
-    solveForSatisfiability(and(allConstraints.toIndexedSeq: _*))
-      .map(model =>
-        hasValue.map(row => row.map(values => values.indexWhere(v => model(v)) + 1))
-      )
+    solveForSatisfiability(and(allConstraints: _*))
+      .map { model =>
+        sudoku.tabulate { (row, col) =>
+          puzzle(row)(col).getOrElse(
+            candidates((row, col)).find(k => model(hasValue((row, col, k)))).get
+          )
+        }
+      }
   }
 
 }
