@@ -35,27 +35,68 @@ final class ScalaDoku extends Benchmark {
 
   override def run(c: BenchmarkContext): BenchmarkResult = {
     Validators.compound(
-      new DokuResult(Solver.solve(puzzleWithAFewHoles), puzzleSolved),
-      new DokuResult(Solver.solve(puzzleWithOneHole), puzzleSolved)
+      new DokuResult(
+        Solver.solve(puzzleWithAFewHoles),
+        puzzleWithAFewHoles,
+        generator.boxWidth
+      ),
+      new DokuResult(Solver.solve(puzzleWithOneHole), puzzleWithOneHole, generator.boxWidth)
     )
   }
 
-  final class DokuResult(actual: Option[Array[Array[Int]]], expected: Array[Array[Int]])
-    extends BenchmarkResult {
+  /**
+   * Validates a solved sudoku against the Sudoku rules rather than against
+   * one specific pre-computed solution. An underconstrained puzzle can have
+   * more than one valid completion, and any of them is a correct answer.
+   */
+  final class DokuResult(
+    actual: Option[Array[Array[Int]]],
+    puzzle: Array[Array[Option[Int]]],
+    boxWidth: Int
+  ) extends BenchmarkResult {
+
+    private val sudoku = new Sudoku(boxWidth)
+
+    private val width = sudoku.width
+
+    private def isPermutation(values: Seq[Int]): Boolean =
+      values.sorted == (1 to width)
+
+    /** Row, column or box not a permutation of 1..width, if any. */
+    private def findInvalidUnit(solution: Array[Array[Int]]): Option[String] = {
+      val namedUnits =
+        sudoku.rows.zipWithIndex.map { case (cells, row) => (s"Row $row", cells) } ++
+          sudoku.columns.zipWithIndex.map { case (cells, col) => (s"Column $col", cells) } ++
+          sudoku.boxes.zipWithIndex.map {
+            case (cells, box) => (s"Box (${box / boxWidth}, ${box % boxWidth})", cells)
+          }
+
+      namedUnits.iterator
+        .map {
+          case (name, cells) => (name, cells.map { case (row, col) => solution(row)(col) })
+        }
+        .find { case (_, values) => !isPermutation(values) }
+        .map {
+          case (name, values) => s"$name is not a permutation of 1..$width: $values"
+        }
+    }
+
+    /** Given (pre-filled) cell whose value changed in the solution, if any. */
+    private def findChangedGiven(solution: Array[Array[Int]]): Option[String] =
+      (for {
+        (r, c) <- sudoku.cells
+        givenValue <- puzzle(r)(c)
+        if solution(r)(c) != givenValue
+      } yield s"Given cell ($r, $c) changed from $givenValue to ${solution(r)(c)}").headOption
 
     override def validate(): Unit = {
-      if (actual.isEmpty) {
-        throw new ValidationException("Result array does not exist.")
+      val failure = actual match {
+        case None => Some("Result array does not exist.")
+        case Some(solution) =>
+          findInvalidUnit(solution)
+            .orElse(findChangedGiven(solution))
       }
-
-      for ((expectedSlice, index) <- expected.zipWithIndex) {
-        val actualSlice = actual.get(index)
-        if (!expectedSlice.sameElements(actualSlice)) {
-          throw new ValidationException(
-            s"Result row $index does not match the expected solution: actual ${actualSlice.toSeq}, expected ${expectedSlice.toSeq}"
-          )
-        }
-      }
+      failure.foreach(message => throw new ValidationException(message))
     }
   }
 
