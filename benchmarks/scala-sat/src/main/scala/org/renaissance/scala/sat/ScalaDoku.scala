@@ -49,7 +49,7 @@ final class ScalaDoku extends Benchmark {
    * one specific pre-computed solution. An underconstrained puzzle can have
    * more than one valid completion, and any of them is a correct answer.
    */
-  final class DokuResult(
+  private final class DokuResult(
     actual: Option[Array[Array[Int]]],
     puzzle: Array[Array[Option[Int]]],
     widthBase: Int
