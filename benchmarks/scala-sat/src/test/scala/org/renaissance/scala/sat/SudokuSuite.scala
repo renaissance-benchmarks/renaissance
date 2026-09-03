@@ -115,6 +115,14 @@ class SudokuSuite extends AnyFunSuite {
     }
   }
 
+  test("table of peers has the peers of every cell") {
+    forEachSudoku { sudoku =>
+      for ((row, col) <- sudoku.cells) {
+        assert(sudoku.peers(row)(col) === sudoku.peersOf(row, col))
+      }
+    }
+  }
+
   test("peers of a cell number 2 * (width - 1) + (widthBase - 1)^2") {
     forEachSudoku { sudoku =>
       val expected = 2 * (sudoku.width - 1) + (sudoku.widthBase - 1) * (sudoku.widthBase - 1)
