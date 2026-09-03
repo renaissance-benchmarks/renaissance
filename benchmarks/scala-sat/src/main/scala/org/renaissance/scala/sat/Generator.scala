@@ -87,14 +87,26 @@ class Generator(val boxWidth: Int) {
     holeCount: Int,
     seed: Int
   ): Array[Array[Option[Int]]] = {
+    require(
+      holeCount >= 0 && holeCount <= width,
+      s"holeCount must be between 0 and $width (one hole per box), was $holeCount"
+    )
+
     val rng = new scala.util.Random(seed)
     val puzzle = filledGrid.map(_.map(v => Some(v): Option[Int]))
+
+    // Punching more than one hole per box can create an "unavoidable set"
+    // (e.g. a 2x2 rectangle spanning two boxes) that admits more than one
+    // solution, so at most one clue is removed from each box.
+    val punchedBoxes = scala.collection.mutable.Set[Int]()
     var remainingHoles = holeCount
     while (remainingHoles > 0) {
       val r = rng.nextInt(this.width)
       val c = rng.nextInt(this.width)
-      if (puzzle(r)(c).isDefined) {
+      val box = (r / boxWidth) * boxWidth + (c / boxWidth)
+      if (puzzle(r)(c).isDefined && !punchedBoxes.contains(box)) {
         puzzle(r)(c) = None
+        punchedBoxes += box
         remainingHoles -= 1
       }
     }
