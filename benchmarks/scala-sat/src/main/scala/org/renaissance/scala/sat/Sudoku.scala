@@ -39,6 +39,12 @@ final class Sudoku(val widthBase: Int) {
       boxCol <- 0 until widthBase
     } yield boxCellsAt(boxRow * widthBase, boxCol * widthBase)
 
+  /*
+   * The boxes on the diagonal of the grid. They do not share any row or column.
+   */
+  val diagonalBoxes: IndexedSeq[IndexedSeq[(Int, Int)]] =
+    (0 until widthBase).map(index => boxes(index * (widthBase + 1)))
+
   def rowCells(row: Int): IndexedSeq[(Int, Int)] =
     (0 until width).map((row, _))
 

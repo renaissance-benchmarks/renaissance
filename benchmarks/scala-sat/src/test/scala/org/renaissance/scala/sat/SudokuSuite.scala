@@ -66,6 +66,24 @@ class SudokuSuite extends AnyFunSuite {
     assert(sudoku.boxes(3) === Seq((2, 2), (2, 3), (3, 2), (3, 3)))
   }
 
+  test("diagonal boxes are the boxes starting on the diagonal of the grid") {
+    forEachSudoku { sudoku =>
+      val diagonalStarts = (0 until sudoku.width by sudoku.widthBase).map(start => (start, start))
+
+      assert(sudoku.diagonalBoxes.map(_.head) === diagonalStarts)
+      assert(sudoku.diagonalBoxes.forall(sudoku.boxes.contains))
+    }
+  }
+
+  test("diagonal boxes do not share rows or columns") {
+    forEachSudoku { sudoku =>
+      val cells = sudoku.diagonalBoxes.flatten
+
+      assert(cells.map(_._1).distinct.size === cells.size / sudoku.widthBase)
+      assert(cells.map(_._2).distinct.size === cells.size / sudoku.widthBase)
+    }
+  }
+
   test("box of a cell is the box that contains the cell") {
     forEachSudoku { sudoku =>
       for ((row, col) <- sudoku.cells) {
