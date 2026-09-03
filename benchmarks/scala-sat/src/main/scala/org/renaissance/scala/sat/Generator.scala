@@ -1,5 +1,6 @@
 package org.renaissance.scala.sat
 
+import scala.annotation.tailrec
 import scala.collection.mutable
 
 final class Generator(val boxWidth: Int) {
@@ -17,11 +18,8 @@ final class Generator(val boxWidth: Int) {
     //
     LazyList.continually(attempt(rng)).flatten.head
 
-  private def attempt(rng: scala.util.Random): Option[Array[Array[Int]]] = {
-    val grid = seedDiagonalBoxes(rng)
-    val board = new Board(grid)
-    if (fill(board, sudoku.emptyCells(grid).toSet, rng)) Some(board.solved) else None
-  }
+  private def attempt(rng: scala.util.Random): Option[Array[Array[Int]]] =
+    search(new Board(seedDiagonalBoxes(rng)), rng)
 
   /*
    * Returns a grid with a random permutation of the values in each of the
@@ -43,21 +41,26 @@ final class Generator(val boxWidth: Int) {
     if (grid(row)(col).isDefined) Set.empty else sudoku.unusedIn(grid, peers(row)(col))
 
   /*
-   * The grid and the candidates of its cells representing the mutable state
-   * of the search. The candidates are maintained incrementally while cells
-   * are filled and backtracked. This makes picking the cell with the fewest
-   * candidates and detecting a dead end as soon as it is created (forward
-   * checking) cheap.
+   * The grid, the cells that remain to be filled and their candidates
+   * representing the mutable state of the search. The candidates are
+   * maintained incrementally while cells are filled and backtracked.
+   * This makes picking the cell with the fewest candidates and detecting
+   * a dead end as soon as it is created (forward checking) cheap.
    */
   private final class Board(grid: Array[Array[Option[Int]]]) {
 
     private val candidates: Array[Array[mutable.Set[Int]]] =
       sudoku.tabulate((row, col) => mutable.Set.from(candidatesAt(grid, row, col)))
 
+    private var remaining: Set[(Int, Int)] = sudoku.emptyCells(grid).toSet
+
+    def isSolved: Boolean =
+      remaining.isEmpty
+
     def candidatesOf(cell: (Int, Int)): List[Int] =
       candidates(cell._1)(cell._2).toList
 
-    def mrvCell(remaining: Set[(Int, Int)]): (Int, Int) =
+    def mrvCell: (Int, Int) =
       remaining.minBy { case (row, col) => candidates(row)(col).size }
 
     /*
@@ -69,6 +72,7 @@ final class Generator(val boxWidth: Int) {
       val (row, col) = cell
 
       grid(row)(col) = Some(value)
+      remaining -= cell
 
       val affected = peers(row)(col).filter {
         case (peerRow, peerCol) =>
@@ -92,6 +96,7 @@ final class Generator(val boxWidth: Int) {
       val (row, col) = cell
 
       grid(row)(col) = None
+      remaining += cell
 
       for ((peerRow, peerCol) <- affected) {
         candidates(peerRow)(peerCol) += value
@@ -106,23 +111,68 @@ final class Generator(val boxWidth: Int) {
   }
 
   /*
-   * Fills the remaining cells using backtracking that always continues
-   * with the cell that has the fewest candidates (minimum remaining
-   * values, MRV) and uses forward checking for aggressive pruning of
-   * dead ends.
+   * A stack frame for a cell being decided upon. It holds the cell,
+   * the untried candidates (shuffled once) and, once a candidate is
+   * placed, the value and the affected peers, so that the placement
+   * can be undone when the search returns to the frame.
    */
-  private def fill(board: Board, remaining: Set[(Int, Int)], rng: scala.util.Random): Boolean =
-    if (remaining.isEmpty) {
-      true
-    } else {
-      val cell = board.mrvCell(remaining)
-      rng.shuffle(board.candidatesOf(cell)).exists { value =>
-        val affected = board.place(cell, value)
-        val success = !board.hasDeadEnd(affected) && fill(board, remaining - cell, rng)
-        if (!success) board.unplace(cell, value, affected)
-        success
+  private final case class Frame(
+    cell: (Int, Int),
+    untried: List[Int],
+    placed: Option[(Int, IndexedSeq[(Int, Int)])]
+  )
+
+  /*
+   * Fills the empty cells of the board using backtracking that always
+   * continues with the cell that has the fewest candidates (minimum
+   * remaining values, MRV) and uses forward checking for aggressive
+   * pruning of dead ends. Returns the solved grid, or None if the search
+   * space is exhausted.
+   */
+  private def search(board: Board, rng: scala.util.Random): Option[Array[Array[Int]]] = {
+    def newFrame(cell: (Int, Int)): Frame =
+      Frame(cell, rng.shuffle(board.candidatesOf(cell)), None)
+
+    @tailrec
+    def advance(stack: List[Frame]): Boolean =
+      stack match {
+        case Nil =>
+          false
+
+        case (frame @ Frame(cell, _, Some((value, affected)))) :: parents =>
+          //
+          // Revisiting this frame means its last child branch failed, so the
+          // candidate it placed is undone before the next one is tried.
+          //
+          board.unplace(cell, value, affected)
+          advance(frame.copy(placed = None) :: parents)
+
+        case Frame(_, Nil, _) :: parents =>
+          //
+          // No candidates are left for this cell, so the search returns to the
+          // previous cell by dropping this frame. The parent frame, now on top,
+          // undoes its own placement when the loop revisits it.
+          //
+          advance(parents)
+
+        case (frame @ Frame(cell, value :: untried, _)) :: parents =>
+          val affected = board.place(cell, value)
+          val retry = frame.copy(untried = untried) :: parents
+
+          if (board.hasDeadEnd(affected)) {
+            board.unplace(cell, value, affected)
+            advance(retry)
+          } else if (board.isSolved) {
+            true
+          } else {
+            val placed = frame.copy(untried = untried, placed = Some((value, affected)))
+            advance(newFrame(board.mrvCell) :: placed :: parents)
+          }
       }
-    }
+
+    val isSolved = board.isSolved || advance(List(newFrame(board.mrvCell)))
+    if (isSolved) Some(board.solved) else None
+  }
 
   /**
    * Returns a copy of the solved grid with holeCount cells cleared, spread
