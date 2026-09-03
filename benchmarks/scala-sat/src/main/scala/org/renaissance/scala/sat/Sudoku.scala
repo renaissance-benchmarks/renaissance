@@ -73,6 +73,13 @@ final class Sudoku(val boxWidth: Int) {
   def peersOf(row: Int, col: Int): IndexedSeq[(Int, Int)] =
     (rowCells(row) ++ columnCells(col) ++ boxCellsOf(row, col)).distinct.filter(_ != (row, col))
 
+  /*
+   * peers(row)(col) lists the cells sharing a row, column, or box
+   * with (row, col), excluding (row, col) itself.
+   */
+  lazy val peers: Array[Array[IndexedSeq[(Int, Int)]]] =
+    tabulate(peersOf(_, _))
+
   /**
    * Returns a grid with the value computed by `valueAt` for each cell.
    */

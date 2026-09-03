@@ -1,12 +1,14 @@
 package org.renaissance.scala.sat
 
+import scala.collection.mutable
+
 final class Generator(val boxWidth: Int) {
   private val sudoku = new Sudoku(boxWidth)
 
-  /*
-   * Generator of sudoku. Takes the random source from the caller instead of
-   * a seed, so that the caller decides how the state of `rng` is shared or
-   * split across calls.
+  private val peers = sudoku.peers
+
+  /**
+   * Generates a Sudoku puzzle using the given RNG.
    */
   def generate(rng: scala.util.Random): Array[Array[Int]] =
     //
@@ -17,7 +19,8 @@ final class Generator(val boxWidth: Int) {
 
   private def attempt(rng: scala.util.Random): Option[Array[Array[Int]]] = {
     val grid = seedDiagonalBoxes(rng)
-    if (fill(grid, sudoku.emptyCells(grid).toSet, rng)) Some(grid.map(_.map(_.get))) else None
+    val board = new Board(grid)
+    if (fill(board, sudoku.emptyCells(grid).toSet, rng)) Some(board.solved) else None
   }
 
   /*
@@ -32,35 +35,92 @@ final class Generator(val boxWidth: Int) {
     sudoku.tabulate((row, col) => seeded.get((row, col)))
   }
 
+  /*
+   * Returns the candidates of the cell, which are the values not present in
+   * any peer. A filled cell has none.
+   */
   private def candidatesAt(grid: Array[Array[Option[Int]]], row: Int, col: Int): Set[Int] =
-    sudoku.unusedIn(grid, sudoku.peersOf(row, col))
+    if (grid(row)(col).isDefined) Set.empty else sudoku.unusedIn(grid, peers(row)(col))
 
   /*
-   * Fills the remaining cells using backtracking and always picks the cell
-   * with the fewest candidates (minimum remaining values, MRV) instead of
-   * using a fixed cell order. This reaches a dead end in a tightly
-   * constrained cell sooner, instead of spending a long time filling
-   * loosely constrained cells first and backtracking a lot. For boxWidth=5
-   * (25x25) it reduces the time from 14.7 s to 6.3 s compared to a fixed
-   * cell order, but boxWidth=6 (36x36) still takes about 230 s. Fixing
-   * that would need forward checking, which notices right away when a
-   * placement empties the candidates of another cell, and that in turn
-   * needs incremental per-cell candidate tracking with proper undo.
+   * The grid and the candidates of its cells representing the mutable state
+   * of the search. The candidates are maintained incrementally while cells
+   * are filled and backtracked. This makes picking the cell with the fewest
+   * candidates and detecting a dead end as soon as it is created (forward
+   * checking) cheap.
    */
-  private def fill(
-    grid: Array[Array[Option[Int]]],
-    remaining: Set[(Int, Int)],
-    rng: scala.util.Random
-  ): Boolean =
+  private final class Board(grid: Array[Array[Option[Int]]]) {
+
+    private val candidates: Array[Array[mutable.Set[Int]]] =
+      sudoku.tabulate((row, col) => mutable.Set.from(candidatesAt(grid, row, col)))
+
+    def candidatesOf(cell: (Int, Int)): List[Int] =
+      candidates(cell._1)(cell._2).toList
+
+    def mrvCell(remaining: Set[(Int, Int)]): (Int, Int) =
+      remaining.minBy { case (row, col) => candidates(row)(col).size }
+
+    /*
+     * Places a `value` at the cell and removes it from the candidates of every
+     * (empty) peer. Returns the peers that lost `value` as a result, so the
+     * caller can undo it on backtrack.
+     */
+    def place(cell: (Int, Int), value: Int): IndexedSeq[(Int, Int)] = {
+      val (row, col) = cell
+
+      grid(row)(col) = Some(value)
+
+      val affected = peers(row)(col).filter {
+        case (peerRow, peerCol) =>
+          grid(peerRow)(peerCol).isEmpty && candidates(peerRow)(peerCol).contains(value)
+      }
+
+      for ((peerRow, peerCol) <- affected) {
+        candidates(peerRow)(peerCol) -= value
+      }
+
+      affected
+    }
+
+    /*
+     * Undoes `value` placement by adding it back to every affected peer.
+     * A peer is affected only if the placement removed `value` from its
+     * candidates. Because placements are undone in reverse order, every
+     * peer gets back exactly what it lost.
+     */
+    def unplace(cell: (Int, Int), value: Int, affected: IndexedSeq[(Int, Int)]): Unit = {
+      val (row, col) = cell
+
+      grid(row)(col) = None
+
+      for ((peerRow, peerCol) <- affected) {
+        candidates(peerRow)(peerCol) += value
+      }
+    }
+
+    def hasDeadEnd(affected: IndexedSeq[(Int, Int)]): Boolean =
+      affected.exists { case (row, col) => candidates(row)(col).isEmpty }
+
+    def solved: Array[Array[Int]] =
+      grid.map(_.map(_.get))
+  }
+
+  /*
+   * Fills the remaining cells using backtracking that always continues
+   * with the cell that has the fewest candidates (minimum remaining
+   * values, MRV) and uses forward checking for aggressive pruning of
+   * dead ends.
+   */
+  private def fill(board: Board, remaining: Set[(Int, Int)], rng: scala.util.Random): Boolean =
     if (remaining.isEmpty) {
       true
     } else {
-      val (row, col) = remaining.minBy { case (r, c) => candidatesAt(grid, r, c).size }
-      val candidates = rng.shuffle(candidatesAt(grid, row, col).toList)
-      candidates.exists { value =>
-        grid(row)(col) = Some(value)
-        if (fill(grid, remaining - ((row, col)), rng)) true
-        else { grid(row)(col) = None; false }
+      val cell = board.mrvCell(remaining)
+      rng.shuffle(board.candidatesOf(cell)).exists { value =>
+        val affected = board.place(cell, value)
+        val success = !board.hasDeadEnd(affected) && fill(board, remaining - cell, rng)
+        if (!success) board.unplace(cell, value, affected)
+        success
       }
     }
 
