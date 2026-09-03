@@ -34,8 +34,16 @@ final class ScalaDoku extends Benchmark {
     generator = new Generator(c.parameter("box_width").toInteger)
     val holeCounts = c.parameter("hole_counts").toList(_.toInt).asScala.toIndexedSeq
 
-    val puzzleSolved = generator.generate(SEED)
-    puzzles = holeCounts.map(holes => generator.punchHoles(puzzleSolved, holes, SEED))
+    //
+    // A single master RNG seeded once keeps the run reproducible from SEED
+    // alone. Each puzzle punches its holes with its own child RNG, so that
+    // duplicate hole_counts entries do not punch the same holes.
+    //
+    val rng = new scala.util.Random(SEED)
+    val puzzleSolved = generator.generate(rng)
+    puzzles = holeCounts.map { holes =>
+      generator.punchHoles(puzzleSolved, holes, new scala.util.Random(rng.nextLong()))
+    }
   }
 
   override def run(c: BenchmarkContext): BenchmarkResult = {
