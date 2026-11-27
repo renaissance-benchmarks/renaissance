@@ -17,9 +17,10 @@ class BenchmarkInfo(
 ) {
 
   /**
-   * Default minimal JVM version for benchmarks that do not specify it explicitly.
+   * Default minimal Java (class library) version for benchmarks
+   * that do not specify it explicitly.
    */
-  private val JVM_VERSION_MIN_DEFAULT = "11"
+  private val JAVA_VERSION_MIN_DEFAULT = "1.8"
 
   private def kebabCase(s: String): String = {
     val camelCaseName = if (s.last == '$') s.init else s
@@ -137,13 +138,13 @@ class BenchmarkInfo(
     result.toMap
   }
 
-  def jvmVersionMin: String = {
+  def javaVersionMin: String = {
     // When unspecified, require the default minimum version.
-    getAnnotation(classOf[RequiresJvm]).map(_.value()).getOrElse(JVM_VERSION_MIN_DEFAULT)
+    getAnnotation(classOf[RequiresJava]).map(_.value()).getOrElse(JAVA_VERSION_MIN_DEFAULT)
   }
 
-  def jvmVersionMax: String = {
-    getAnnotation(classOf[SupportsJvm]).map(_.value()).getOrElse("")
+  def javaVersionMax: String = {
+    getAnnotation(classOf[SupportsJava]).map(_.value()).getOrElse("")
   }
 
   def licenses: Array[License] = {
@@ -181,8 +182,12 @@ class BenchmarkInfo(
       "licenses" -> printableLicenses,
       "repetitions" -> repetitions.toString,
       "distro" -> distro.toString,
-      "jvm_version_min" -> jvmVersionMin,
-      "jvm_version_max" -> jvmVersionMax,
+      "java_version_min" -> javaVersionMin,
+      "java_version_max" -> javaVersionMax,
+      // Keep the old jvm_version_* keys around, either for external
+      // readers, or if we ever need to differentiate the two.
+      "jvm_version_min" -> javaVersionMin,
+      "jvm_version_max" -> javaVersionMax,
       "scala_version" -> scalaVersion
     ) ++ parameters ++ configurations()
   }

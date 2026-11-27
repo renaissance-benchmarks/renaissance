@@ -21,8 +21,9 @@ from <https://renaissance.dev/download>.
 If you wish to build it yourself, please, consult [CONTRIBUTING.md](CONTRIBUTING.md)
 for instructions on building.
 
-To run a Renaissance benchmark, you need to have a JRE version 11 (or later)
-installed and execute the following `java` command:
+Even though many benchmarks are still compatible with Java platform (class library)
+version 1.8, the suite has been built for JVM version 11 (or later). To run a
+benchmark, use the `java` command from the corresponding JRE or JDK:
 
 ```
 $ java -jar 'renaissance-gpl-0.16.2.jar' <benchmarks>
@@ -122,7 +123,7 @@ have less restrictive licenses.
 
 Depending on your needs, you can use either of the two distributions.
 
-The list below contains the licensing information (and JVM version requirements)
+The list below contains the licensing information (and Java version requirements)
 for each benchmark.
 
 
@@ -134,117 +135,117 @@ The following is the complete list of benchmarks, separated into groups.
 
 - `als` - Runs the ALS algorithm from the Spark ML library.
   \
-  Default repetitions: 30; APACHE2 license, MIT distribution; Supported JVM: 11 and later
+  Default repetitions: 30; APACHE2 license, MIT distribution; Supported Java: 1.8 and later
 
 - `chi-square` - Runs the chi-square test from Spark MLlib.
   \
-  Default repetitions: 60; APACHE2 license, MIT distribution; Supported JVM: 11 and later
+  Default repetitions: 60; APACHE2 license, MIT distribution; Supported Java: 1.8 and later
 
 - `dec-tree` - Runs the Random Forest algorithm from the Spark ML library.
   \
-  Default repetitions: 40; APACHE2 license, MIT distribution; Supported JVM: 11 and later
+  Default repetitions: 40; APACHE2 license, MIT distribution; Supported Java: 1.8 and later
 
 - `gauss-mix` - Computes a Gaussian mixture model using expectation-maximization.
   \
-  Default repetitions: 40; APACHE2 license, MIT distribution; Supported JVM: 11 and later
+  Default repetitions: 40; APACHE2 license, MIT distribution; Supported Java: 1.8 and later
 
 - `log-regression` - Runs the Logistic Regression algorithm from the Spark ML library.
   \
-  Default repetitions: 20; APACHE2 license, MIT distribution; Supported JVM: 11 and later
+  Default repetitions: 20; APACHE2 license, MIT distribution; Supported Java: 1.8 and later
 
 - `movie-lens` - Recommends movies using the ALS algorithm.
   \
-  Default repetitions: 20; APACHE2 license, MIT distribution; Supported JVM: 11 and later
+  Default repetitions: 20; APACHE2 license, MIT distribution; Supported Java: 1.8 and later
 
 - `naive-bayes` - Runs the multinomial Naive Bayes algorithm from the Spark ML library.
   \
-  Default repetitions: 30; APACHE2 license, MIT distribution; Supported JVM: 11 and later
+  Default repetitions: 30; APACHE2 license, MIT distribution; Supported Java: 1.8 and later
 
 - `page-rank` - Runs a number of PageRank iterations, using RDDs.
   \
-  Default repetitions: 20; APACHE2 license, MIT distribution; Supported JVM: 11 and later
+  Default repetitions: 20; APACHE2 license, MIT distribution; Supported Java: 1.8 and later
 
 #### concurrency
 
 - `akka-uct` - Runs the Unbalanced Cobwebbed Tree actor workload in Akka.
   \
-  Default repetitions: 24; MIT license, MIT distribution; Supported JVM: 11 and later
+  Default repetitions: 24; MIT license, MIT distribution; Supported Java: 1.8 and later
 
 - `fj-kmeans` - Runs the K-Means algorithm using the fork/join framework.
   \
-  Default repetitions: 30; APACHE2 license, MIT distribution; Supported JVM: 11 and later
+  Default repetitions: 30; APACHE2 license, MIT distribution; Supported Java: 1.8 and later
 
 - `reactors` - Runs benchmarks inspired by the Savina microbenchmark workloads in a sequence on Reactors.IO.
   \
-  Default repetitions: 10; MIT license, MIT distribution; Supported JVM: 11 and later
+  Default repetitions: 10; MIT license, MIT distribution; Supported Java: 1.8 and later
 
 #### database
 
 - `db-shootout` - Executes a shootout test using several in-memory databases.
   \
-  Default repetitions: 16; APACHE2 license, MIT distribution; Supported JVM: 11 and later
+  Default repetitions: 16; APACHE2 license, MIT distribution; Supported Java: 1.8 and later
 
 - `neo4j-analytics` - Executes Neo4j graph queries against a movie database.
   \
-  Default repetitions: 20; GPL3 license, GPL3 distribution; Supported JVM: 17 and later
+  Default repetitions: 20; GPL3 license, GPL3 distribution; Supported Java: 17 and later
 
 #### functional
 
 - `future-genetic` - Runs a genetic algorithm using the Jenetics library and futures.
   \
-  Default repetitions: 50; APACHE2 license, MIT distribution; Supported JVM: 11 and later
+  Default repetitions: 50; APACHE2 license, MIT distribution; Supported Java: 1.8 and later
 
 - `mnemonics` - Solves the phone mnemonics problem using JDK streams.
   \
-  Default repetitions: 16; MIT license, MIT distribution; Supported JVM: 11 and later
+  Default repetitions: 16; MIT license, MIT distribution; Supported Java: 1.8 and later
 
 - `par-mnemonics` - Solves the phone mnemonics problem using parallel JDK streams.
   \
-  Default repetitions: 16; MIT license, MIT distribution; Supported JVM: 11 and later
+  Default repetitions: 16; MIT license, MIT distribution; Supported Java: 1.8 and later
 
 - `rx-scrabble` - Solves the Scrabble puzzle using the Rx streams.
   \
-  Default repetitions: 80; GPL2 license, GPL3 distribution; Supported JVM: 11 and later
+  Default repetitions: 80; GPL2 license, GPL3 distribution; Supported Java: 1.8 and later
 
 - `scrabble` - Solves the Scrabble puzzle using JDK Streams.
   \
-  Default repetitions: 50; GPL2 license, GPL3 distribution; Supported JVM: 11 and later
+  Default repetitions: 50; GPL2 license, GPL3 distribution; Supported Java: 1.8 and later
 
 #### scala
 
 - `dotty` - Runs the Dotty compiler on a set of source code files.
   \
-  Default repetitions: 50; BSD3 license, MIT distribution; Supported JVM: 11 and later
+  Default repetitions: 50; BSD3 license, MIT distribution; Supported Java: 1.8 and later
 
 - `philosophers` - Solves a variant of the dining philosophers problem using ScalaSTM.
   \
-  Default repetitions: 30; BSD3 license, MIT distribution; Supported JVM: 11 and later
+  Default repetitions: 30; BSD3 license, MIT distribution; Supported Java: 1.8 and later
 
 - `scala-doku` - Solves Sudoku Puzzles using Scala collections.
   \
-  Default repetitions: 20; MIT license, MIT distribution; Supported JVM: 11 and later
+  Default repetitions: 20; MIT license, MIT distribution; Supported Java: 1.8 and later
 
 - `scala-kmeans` - Runs the K-Means algorithm using Scala collections.
   \
-  Default repetitions: 50; MIT license, MIT distribution; Supported JVM: 11 and later
+  Default repetitions: 50; MIT license, MIT distribution; Supported Java: 1.8 and later
 
 - `scala-stm-bench7` - Runs the stmbench7 benchmark using ScalaSTM.
   \
-  Default repetitions: 60; BSD3, GPL2 license, GPL3 distribution; Supported JVM: 11 and later
+  Default repetitions: 60; BSD3, GPL2 license, GPL3 distribution; Supported Java: 1.8 and later
 
 #### web
 
 - `chit-chat` - Simple Ktor chat application with multiple clients, performing various tasks.
   \
-  Default repetitions: 20; MIT license, MIT distribution; Supported JVM: 11 and later
+  Default repetitions: 20; MIT license, MIT distribution; Supported Java: 1.8 and later
 
 - `finagle-chirper` - Simulates a microblogging service using Twitter Finagle.
   \
-  Default repetitions: 90; APACHE2 license, MIT distribution; Supported JVM: 11 and later
+  Default repetitions: 90; APACHE2 license, MIT distribution; Supported Java: 1.8 and later
 
 - `finagle-http` - Sends many small Finagle HTTP requests to a Finagle HTTP server and awaits response.
   \
-  Default repetitions: 12; APACHE2 license, MIT distribution; Supported JVM: 11 and later
+  Default repetitions: 12; APACHE2 license, MIT distribution; Supported Java: 1.8 and later
 
 
 
@@ -255,27 +256,27 @@ purposes:
 
 - `dummy-empty` - A dummy benchmark which only serves to test the harness.
   \
-  Default repetitions: 20; MIT license, MIT distribution; Supported JVM: 11 and later
+  Default repetitions: 20; MIT license, MIT distribution; Supported Java: 1.8 and later
 
 - `dummy-failing` - A dummy benchmark for testing the harness (fails during iteration).
   \
-  Default repetitions: 20; MIT license, MIT distribution; Supported JVM: 11 and later
+  Default repetitions: 20; MIT license, MIT distribution; Supported Java: 1.8 and later
 
 - `dummy-param` - A dummy benchmark for testing the harness (test configurable parameters).
   \
-  Default repetitions: 20; MIT license, MIT distribution; Supported JVM: 11 and later
+  Default repetitions: 20; MIT license, MIT distribution; Supported Java: 1.8 and later
 
 - `dummy-setup-failing` - A dummy benchmark for testing the harness (fails during setup).
   \
-  Default repetitions: 20; MIT license, MIT distribution; Supported JVM: 11 and later
+  Default repetitions: 20; MIT license, MIT distribution; Supported Java: 1.8 and later
 
 - `dummy-teardown-failing` - A dummy benchmark for testing the harness (fails during teardown).
   \
-  Default repetitions: 20; MIT license, MIT distribution; Supported JVM: 11 and later
+  Default repetitions: 20; MIT license, MIT distribution; Supported Java: 1.8 and later
 
 - `dummy-validation-failing` - A dummy benchmark for testing the harness (fails during validation).
   \
-  Default repetitions: 20; MIT license, MIT distribution; Supported JVM: 11 and later
+  Default repetitions: 20; MIT license, MIT distribution; Supported Java: 1.8 and later
 
 
 
@@ -363,7 +364,7 @@ Usage: renaissance [options] [benchmark-specification]
   --scratch-base <dir>     Create scratch directories in <dir>. Defaults to current directory.
   --keep-scratch           Keep the scratch directories after VM exit. Defaults to deleting scratch directories.
   --no-forced-gc           Do not force garbage collection before each measured operation. Defaults to forced GC.
-  --no-jvm-check           Do not check benchmark JVM version requirements (for execution or raw-list).
+  --no-java-check          Do not check benchmark Java version requirements (for execution or raw-list).
   --list                   Print the names and descriptions of all benchmarks.
   --raw-list               Print the names of benchmarks compatible with this JVM (one per line).
   --group-list             Print the names of all benchmark groups (one per line).

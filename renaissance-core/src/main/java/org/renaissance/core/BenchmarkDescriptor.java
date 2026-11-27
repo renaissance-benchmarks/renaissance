@@ -118,14 +118,20 @@ public final class BenchmarkDescriptor {
     return settingValue("repetitions").map(Integer::parseInt).orElse(defaultRepetitions);
   }
 
-  /** Minimum JVM version required. Can be unspecified. */
-  public Optional<Version> jvmVersionMin() {
-    return settingValue("jvm_version_min").flatMap(this::parseVersion);
+  /** Minimum Java version required. Can be unspecified. */
+  public Optional<Version> javaVersionMin() {
+    return javaVersionSetting("java_version_min", "jvm_version_min");
   }
 
-  /** Maximum JVM version supported. Can be unspecified. */
-  public Optional<Version> jvmVersionMax() {
-    return settingValue("jvm_version_max").flatMap(this::parseVersion);
+  /** Maximum Java version supported. Can be unspecified. */
+  public Optional<Version> javaVersionMax() {
+    return javaVersionSetting("java_version_max", "jvm_version_max");
+  }
+
+  private Optional<Version> javaVersionSetting(String key, String legacyKey) {
+    // Fall back to legacy key if the primary key is missing.
+    Optional<String> value = settingValue(key).or(() -> settingValue(legacyKey));
+    return value.flatMap(this::parseVersion);
   }
 
   public Version scalaVersion() {

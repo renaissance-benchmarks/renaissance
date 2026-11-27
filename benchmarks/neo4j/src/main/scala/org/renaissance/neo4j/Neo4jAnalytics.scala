@@ -19,7 +19,7 @@ import scala.io.{Codec, Source}
 @Group("neo4j")
 @Summary("Executes Neo4j graph queries against a movie database.")
 @Licenses(Array(License.GPL3))
-@RequiresJvm("17")
+@RequiresJava("17")
 @Repetitions(20)
 @Parameter(name = "long_query_threads", defaultValue = "2")
 @Parameter(name = "long_query_repeats", defaultValue = "1")
