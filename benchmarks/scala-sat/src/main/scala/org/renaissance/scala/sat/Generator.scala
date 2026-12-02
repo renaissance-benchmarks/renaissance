@@ -18,8 +18,10 @@ final class Generator(val widthBase: Int) {
     //
     LazyList.continually(attempt(rng)).flatten.head
 
-  private def attempt(rng: scala.util.Random): Option[Array[Array[Int]]] =
-    search(new Board(seedDiagonalBoxes(rng)), rng)
+  private def attempt(rng: scala.util.Random): Option[Array[Array[Int]]] = {
+    val grid = seedDiagonalBoxes(rng)
+    search(new Board(grid, sudoku.emptyCells(grid).toSet), rng)
+  }
 
   /*
    * Returns a grid with a random permutation of the values in each of the
@@ -47,21 +49,60 @@ final class Generator(val widthBase: Int) {
    * This makes picking the cell with the fewest candidates and detecting
    * a dead end as soon as it is created (forward checking) cheap.
    */
-  private final class Board(grid: Array[Array[Option[Int]]]) {
+  private final class Board(grid: Array[Array[Option[Int]]], emptyCells: Set[(Int, Int)]) {
 
     private val candidates: Array[Array[mutable.Set[Int]]] =
       sudoku.tabulate((row, col) => mutable.Set.from(candidatesAt(grid, row, col)))
 
-    private var remaining: Set[(Int, Int)] = sudoku.emptyCells(grid).toSet
+    /*
+     * The cells that remain to be filled, grouped by the number of their
+     * candidates (the index), so that the cell with the fewest candidates is
+     * found without scanning all of them. A cell moves to a different group
+     * when its candidates change.
+     */
+    private val remainingByCandidateCount: Array[mutable.Set[(Int, Int)]] =
+      groupByCandidateCount(emptyCells, candidates)
+
+    private var remainingCount: Int = emptyCells.size
 
     def isSolved: Boolean =
-      remaining.isEmpty
+      remainingCount == 0
 
     def candidatesOf(cell: (Int, Int)): List[Int] =
       candidates(cell._1)(cell._2).toList
 
     def mrvCell: (Int, Int) =
-      remaining.minBy { case (row, col) => candidates(row)(col).size }
+      remainingByCandidateCount.find(_.nonEmpty).get.head
+
+    /*
+     * A remaining cell without candidates is a dead end.
+     */
+    def hasDeadEnd: Boolean =
+      remainingByCandidateCount(0).nonEmpty
+
+    private def groupByCandidateCount(
+      cells: Set[(Int, Int)],
+      candidates: Array[Array[mutable.Set[Int]]]
+    ): Array[mutable.Set[(Int, Int)]] = {
+      val cellsByCount = cells.groupBy { case (row, col) => candidates(row)(col).size }
+      Array.tabulate(sudoku.width + 1)(count =>
+        mutable.Set.from(cellsByCount.getOrElse(count, Set.empty))
+      )
+    }
+
+    private def removeCandidate(cell: (Int, Int), value: Int): Unit = {
+      val cellCandidates = candidates(cell._1)(cell._2)
+      remainingByCandidateCount(cellCandidates.size) -= cell
+      cellCandidates -= value
+      remainingByCandidateCount(cellCandidates.size) += cell
+    }
+
+    private def addCandidate(cell: (Int, Int), value: Int): Unit = {
+      val cellCandidates = candidates(cell._1)(cell._2)
+      remainingByCandidateCount(cellCandidates.size) -= cell
+      cellCandidates += value
+      remainingByCandidateCount(cellCandidates.size) += cell
+    }
 
     /*
      * Places a `value` at the cell and removes it from the candidates of every
@@ -72,16 +113,15 @@ final class Generator(val widthBase: Int) {
       val (row, col) = cell
 
       grid(row)(col) = Some(value)
-      remaining -= cell
+      remainingByCandidateCount(candidates(row)(col).size) -= cell
+      remainingCount -= 1
 
       val affected = peers(row)(col).filter {
         case (peerRow, peerCol) =>
           grid(peerRow)(peerCol).isEmpty && candidates(peerRow)(peerCol).contains(value)
       }
 
-      for ((peerRow, peerCol) <- affected) {
-        candidates(peerRow)(peerCol) -= value
-      }
+      affected.foreach(removeCandidate(_, value))
 
       affected
     }
@@ -96,15 +136,11 @@ final class Generator(val widthBase: Int) {
       val (row, col) = cell
 
       grid(row)(col) = None
-      remaining += cell
+      remainingByCandidateCount(candidates(row)(col).size) += cell
+      remainingCount += 1
 
-      for ((peerRow, peerCol) <- affected) {
-        candidates(peerRow)(peerCol) += value
-      }
+      affected.foreach(addCandidate(_, value))
     }
-
-    def hasDeadEnd(affected: IndexedSeq[(Int, Int)]): Boolean =
-      affected.exists { case (row, col) => candidates(row)(col).isEmpty }
 
     def solved: Array[Array[Int]] =
       grid.map(_.map(_.get))
@@ -159,7 +195,7 @@ final class Generator(val widthBase: Int) {
           val affected = board.place(cell, value)
           val retry = frame.copy(untried = untried) :: parents
 
-          if (board.hasDeadEnd(affected)) {
+          if (board.hasDeadEnd) {
             board.unplace(cell, value, affected)
             advance(retry)
           } else if (board.isSolved) {
