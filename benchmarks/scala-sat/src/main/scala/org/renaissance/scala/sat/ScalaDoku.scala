@@ -26,7 +26,7 @@ final class ScalaDoku extends Benchmark {
   private var generator: Generator = _
   private var puzzles: IndexedSeq[Array[Array[Option[Int]]]] = _
 
-  private val SEED = 42
+  private val SEED = 18
 
   override def setUpBeforeAll(c: BenchmarkContext): Unit = {
     import scala.jdk.CollectionConverters.ListHasAsScala
