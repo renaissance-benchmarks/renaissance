@@ -22,7 +22,7 @@ object Solver {
 
     /**
      * Each slot on the Sudoku board has `width` associated variables (V0..V_{width-1}),
-     * each variable Vi denoting whether the digit (i+1) was chosen for the
+     * each variable Vi denoting whether the value (i+1) was chosen for the
      * respective slot.
      */
     val width = sudoku.length
@@ -34,13 +34,13 @@ object Solver {
     val vars = sudoku.map(row => row.map(_ => Array.fill(width)(propVar())))
 
     /**
-     * There should be at least one digit chosen for each sudoku slot.
+     * There should be at least one value chosen for each sudoku slot.
      */
     val onePerEntry = vars.flatMap(row => row.map(vs => or(vs.toIndexedSeq: _*)))
 
     /**
-     * There must be at most one of any digit in each boxWidth×boxWidth box.
-     * Here, `k` is the digit, `i` and `j` are the box coordinates, and
+     * There must be at most one of any value in each boxWidth×boxWidth box.
+     * Here, `k` is the value, `i` and `j` are the box coordinates, and
      * `r1`/`r2` are distinct rows within the box (r2 > r1), with `c1`/`c2`
      * ranging over all column combinations within the box.
      * Same-row pairs within a box are already covered by uniqueInRows.
@@ -58,7 +58,7 @@ object Solver {
       !vars(boxWidth * i + r2)(boxWidth * j + c2)(k)
 
     /**
-     * In each column, each digit appears at most once.
+     * In each column, each value appears at most once.
      */
     val uniqueInColumns = for {
       c <- 0 to width - 1
@@ -68,7 +68,7 @@ object Solver {
     } yield !vars(r1)(c)(k) || !vars(r2)(c)(k)
 
     /**
-     * In each row, each digit appears at most once.
+     * In each row, each value appears at most once.
      */
     val uniqueInRows = for {
       r <- 0 to width - 1
@@ -78,7 +78,7 @@ object Solver {
     } yield !vars(r)(c1)(k) || !vars(r)(c2)(k)
 
     /**
-     * Each cell contains at most one digit.
+     * Each cell contains at most one value.
      */
     val atMostOnePerCell = for {
       r <- 0 to width - 1
@@ -88,7 +88,7 @@ object Solver {
     } yield !vars(r)(c)(k1) || !vars(r)(c)(k2)
 
     /**
-     * Fix each pre-filled cell to its given digit.
+     * Fix each pre-filled cell to its given value.
      */
     val forcedEntries = for {
       r <- 0 to width - 1
