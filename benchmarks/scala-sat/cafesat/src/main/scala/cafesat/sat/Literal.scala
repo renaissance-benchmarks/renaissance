@@ -15,8 +15,7 @@ class Literal(private val id: Int, private var offset: Int, val polInt: Int, val
 
   lazy val pos = new Literal(this.id, this.offset, 1, this.actualType) // TODO this is polluting
 
-  //TODO: neg returns this ?
-  def neg = this
+  def neg: Literal = new Literal(id, offset, 1 - polInt, actualType)
 
   // getId must be extended when there are more LiteralType
   def getID = id + offset
@@ -26,6 +25,18 @@ class Literal(private val id: Int, private var offset: Int, val polInt: Int, val
   }
 
   override def toString: String = (if(!polarity) "-" else "") + "v" + getID
+
+  //
+  // Value equality keeps the order of clauses and literals the same every time
+  // the same formula is converted.
+  //
+  override def equals(other: Any): Boolean = other match {
+    case that: Literal =>
+      id == that.id && offset == that.offset && polInt == that.polInt && actualType == that.actualType
+    case _ => false
+  }
+
+  override def hashCode: Int = 31 * (31 * (31 * id + offset) + polInt) + actualType.hashCode
 
 }
 
