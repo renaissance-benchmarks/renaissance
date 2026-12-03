@@ -29,64 +29,108 @@ object ConjunctiveNormalForm {
     val constraints = new ListBuffer[Set[Literal]]
     var varToLiteral = new HashMap[Formula, Int]()
 
-    //for each subformula, create a new representation and add the constraints while returning the representation
-    def rec(form: Formula): Int = form match {
-      case Not(f) => {
-        val fRepr = rec(f)
-        val repr = PropLiteralID.next
-        constraints += Set(new Literal(repr, false), new Literal(fRepr, false))
-        constraints += Set(new Literal(repr, true), new Literal(fRepr, true))
-        repr
-      }
-      case And(fs) => {
-        val repr = PropLiteralID.next
-        val fsRepr = fs.map(f => rec(f))
-        for(fRepr <- fsRepr)
-          constraints += Set(new Literal(repr, false), new Literal(fRepr, true))
-        constraints += (new Literal(repr, true) :: fsRepr.map(fRepr => new Literal(fRepr, false))).toSet
-        repr
-      }
-      case Or(fs) => {
-        val repr = PropLiteralID.next
-        val fsRepr = fs.map(f => rec(f))
-        for(fRepr <- fsRepr)
-          constraints += Set(new Literal(repr, true), new Literal(fRepr, false))
-        constraints += (new Literal(repr, false) :: fsRepr.map(fRepr => new Literal(fRepr, true))).toSet
-        repr
-      }
-      case Implies(f1, f2) => {
-        val repr = PropLiteralID.next
-        val f1Repr = rec(f1)
-        val f2Repr = rec(f2)
-        constraints += Set(new Literal(repr, false), new Literal(f1Repr, false), new Literal(f2Repr, true))
-        constraints += Set(new Literal(repr, true), new Literal(f1Repr, true))
-        constraints += Set(new Literal(repr, true), new Literal(f2Repr, false))
-        repr
-      }
-      case Iff(f1, f2) => {
-        val repr = PropLiteralID.next
-        val f1Repr = rec(f1)
-        val f2Repr = rec(f2)
-        constraints += Set(new Literal(repr, false), new Literal(f1Repr, false), new Literal(f2Repr, true))
-        constraints += Set(new Literal(repr, false), new Literal(f1Repr, true), new Literal(f2Repr, false))
-        constraints += Set(new Literal(repr, true), new Literal(f1Repr, false), new Literal(f2Repr, false))
-        constraints += Set(new Literal(repr, true), new Literal(f1Repr, true), new Literal(f2Repr, true))
-        repr
-      }
+    //
+    // Representative variables of compound subformulas (And, Or, Implies,
+    // Iff). Without memoizing them, a subformula occurring several times in
+    // the formula, such as the same conjunction used in different generated
+    // clauses, would get a separate variable and defining clauses for each
+    // occurrence instead of sharing one.
+    //
+    val compoundToLiteral = new HashMap[Formula, Int]()
+
+    //
+    // Reuses the representative of a subformula if one exists, which relies
+    // on the structural equality of the Formula case classes. Otherwise a
+    // new representative is created together with the constraints that
+    // define it.
+    //
+    def rec(form: Formula): Literal = form match {
       case p@PropositionalVariable(_) => varToLiteral.get(p) match {
-        case Some(repr) => repr
+        case Some(repr) => new Literal(repr, true)
         case None => {
           val repr = PropLiteralID.next
           varToLiteral(p) = repr
-          repr
+          new Literal(repr, true)
         }
       }
-      case _ => sys.error("Unhandled case in ConjunctiveNormalForm: " + form)
+
+      //
+      // A negation needs no variable of its own, because the literal of the
+      // negated subformula with the opposite polarity represents it. A variable
+      // for each negation would add a variable and two defining clauses for
+      // every negated subformula.
+      //
+      case Not(f) => rec(f).neg
+
+      case _ => compoundToLiteral.get(form) match {
+        case Some(repr) => new Literal(repr, true)
+        case None => {
+          val repr = form match {
+            case And(fs) => {
+              val r = PropLiteralID.next
+              val fsRepr = fs.map(f => rec(f))
+              for(fRepr <- fsRepr)
+                constraints += Set(new Literal(r, false), fRepr)
+              constraints += (new Literal(r, true) :: fsRepr.map(_.neg)).toSet
+              r
+            }
+            case Or(fs) => {
+              val r = PropLiteralID.next
+              val fsRepr = fs.map(f => rec(f))
+              for(fRepr <- fsRepr)
+                constraints += Set(new Literal(r, true), fRepr.neg)
+              constraints += (new Literal(r, false) :: fsRepr).toSet
+              r
+            }
+            case Implies(f1, f2) => {
+              val r = PropLiteralID.next
+              val f1Repr = rec(f1)
+              val f2Repr = rec(f2)
+              constraints += Set(new Literal(r, false), f1Repr.neg, f2Repr)
+              constraints += Set(new Literal(r, true), f1Repr)
+              constraints += Set(new Literal(r, true), f2Repr.neg)
+              r
+            }
+            case Iff(f1, f2) => {
+              val r = PropLiteralID.next
+              val f1Repr = rec(f1)
+              val f2Repr = rec(f2)
+              constraints += Set(new Literal(r, false), f1Repr.neg, f2Repr)
+              constraints += Set(new Literal(r, false), f1Repr, f2Repr.neg)
+              constraints += Set(new Literal(r, true), f1Repr.neg, f2Repr.neg)
+              constraints += Set(new Literal(r, true), f1Repr, f2Repr)
+              r
+            }
+            case _ => sys.error("Unhandled case in ConjunctiveNormalForm: " + form)
+          }
+          compoundToLiteral(form) = repr
+          new Literal(repr, true)
+        }
+      }
     }
 
-    val repr = rec(formula)
-    constraints += Set(new Literal(repr, true))
-     
+    //
+    // Each conjunct of the formula in the form of a clause (a disjunction, an
+    // implication, or a negated conjunction) becomes one clause, in which only
+    // compound subformulas are replaced by their representatives. A
+    // representative for each conjunct would turn a formula in conjunctive
+    // normal form into one several times larger. Empty conjunctions and
+    // disjunctions keep their representative, because the solver does not
+    // accept an empty clause.
+    //
+    def addClausesOf(form: Formula): Unit = form match {
+      case And(fs) if fs.nonEmpty => fs.foreach(addClausesOf)
+      case Not(Or(fs)) if fs.nonEmpty => fs.foreach(f => addClausesOf(Not(f)))
+      case Not(Not(f)) => addClausesOf(f)
+      case Not(Implies(f1, f2)) => addClausesOf(f1); addClausesOf(Not(f2))
+      case Or(fs) if fs.nonEmpty => constraints += fs.map(rec).toSet
+      case Not(And(fs)) if fs.nonEmpty => constraints += fs.map(f => rec(f).neg).toSet
+      case Implies(f1, f2) => constraints += Set(rec(f1).neg, rec(f2))
+      case _ => constraints += Set(rec(form))
+    }
+
+    addClausesOf(formula)
+
     (constraints.toSet, PropLiteralID.count, varToLiteral.toMap)
   }
 
