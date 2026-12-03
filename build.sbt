@@ -608,7 +608,6 @@ lazy val scalaSatBenchmarks = (project in file("benchmarks/scala-sat"))
   )
   .dependsOn(
     renaissanceCore % "provided",
-    RootProject(uri("benchmarks/scala-sat/scala-smtlib")),
     RootProject(uri("benchmarks/scala-sat/cafesat"))
   )
 
