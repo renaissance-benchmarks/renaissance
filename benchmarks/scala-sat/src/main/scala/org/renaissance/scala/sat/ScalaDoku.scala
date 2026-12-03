@@ -9,9 +9,9 @@ import org.renaissance.BenchmarkResult.Validators
 import org.renaissance.License
 
 @Name("scala-doku")
-@Group("scala")
 @Group("scala-sat")
-@Summary("Solves Sudoku Puzzles using Scala collections.")
+@Group("scala") // With Scala 3, the primary group goes last.
+@Summary("Solves Sudoku Puzzles using CafeSAT solver.")
 @Licenses(Array(License.MIT))
 @Repetitions(20)
 @Parameter(
