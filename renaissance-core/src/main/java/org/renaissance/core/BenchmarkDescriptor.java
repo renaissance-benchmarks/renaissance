@@ -130,7 +130,8 @@ public final class BenchmarkDescriptor {
 
   private Optional<Version> javaVersionSetting(String key, String legacyKey) {
     // Fall back to legacy key if the primary key is missing.
-    Optional<String> value = settingValue(key).or(() -> settingValue(legacyKey));
+    Optional<String> primary = settingValue(key);
+    Optional<String> value = primary.isPresent() ? primary : settingValue(legacyKey);
     return value.flatMap(this::parseVersion);
   }
 
