@@ -252,3 +252,21 @@ final class Generator(val boxWidth: Int) {
       if (holes((row, col))) None else Some(grid(row)(col))
     }
 }
+
+object Generator {
+
+  /**
+   * Returns a puzzle with holeCount holes in a grid generated from the seed.
+   *
+   * The holes are punched with the random source that generated the grid, so
+   * that puzzles from the same seed with more holes differ only by the
+   * additional holes. How long generating the grid takes depends on the seed,
+   * because the search for a solved grid can backtrack for minutes.
+   */
+  def puzzle(boxWidth: Int, holeCount: Int, seed: Long): Array[Array[Option[Int]]] = {
+    val generator = new Generator(boxWidth)
+    val rng = new scala.util.Random(seed)
+    generator.punchHoles(generator.generate(rng), holeCount, rng)
+  }
+
+}

@@ -14,43 +14,58 @@ import org.renaissance.License
 @Summary("Solves Sudoku Puzzles using Scala collections.")
 @Licenses(Array(License.MIT))
 @Repetitions(20)
-@Parameter(name = "box_width", defaultValue = "4")
 @Parameter(
-  name = "hole_counts",
-  defaultValue = "128,160,192",
-  summary = "Comma-separated hole counts; one puzzle is solved and validated per entry."
+  name = "puzzles",
+  //
+  // How long a puzzle takes to solve depends on which cells are punched out, not
+  // only on how many. A few more holes can turn a puzzle solved in milliseconds
+  // into one that takes minutes. Similarly, generating a solved grid can take
+  // minutes for some seeds (values 18, 38, 60, 63, 69, 141, 149, 198, 390 and
+  // 405 generate grids with box widths from 3 to 6 within half a second).
+  //
+  // Each row describes one puzzle, so that the repetition time can be tuned
+  // more easily by tweaking a single puzzle without affecting the others.
+  //
+  defaultValue = "box_width,hole_count,seed;" +
+    "4,160,198;" +
+    "4,190,405;" +
+    "5,305,18;" +
+    "5,310,149;" +
+    "5,310,405;" +
+    "5,315,38;" +
+    "5,315,60;" +
+    "5,320,141;" +
+    "6,550,141;" +
+    "6,550,405",
+  summary = "Puzzles to be solved in each repetition. Generated from their seeds on startup."
 )
-@Configuration(name = "test")
+@Configuration(
+  name = "test",
+  settings = Array("puzzles = box_width,hole_count,seed; 3,40,18")
+)
 @Configuration(name = "jmh")
 final class ScalaDoku extends Benchmark {
-  private var generator: Generator = _
-  private var puzzles: IndexedSeq[Array[Array[Option[Int]]]] = _
-
-  private val SEED = 18
+  private var puzzles: Seq[Array[Array[Option[Int]]]] = _
 
   override def setUpBeforeAll(c: BenchmarkContext): Unit = {
     import scala.jdk.CollectionConverters.ListHasAsScala
 
-    generator = new Generator(c.parameter("box_width").toInteger)
-    val holeCounts = c.parameter("hole_counts").toList(_.toInt).asScala.toIndexedSeq
-
-    //
-    // A single master RNG seeded once keeps the run reproducible from SEED
-    // alone. Each puzzle punches its holes with its own child RNG, so that
-    // duplicate hole_counts entries do not punch the same holes.
-    //
-    val rng = new scala.util.Random(SEED)
-    val puzzleSolved = generator.generate(rng)
-    puzzles = holeCounts.map { holes =>
-      generator.punchHoles(puzzleSolved, holes, new scala.util.Random(rng.nextLong()))
-    }
+    puzzles = c
+      .parameter("puzzles")
+      .toCsvRows(row =>
+        Generator.puzzle(
+          row.get("box_width").toInt,
+          row.get("hole_count").toInt,
+          row.get("seed").toLong
+        )
+      )
+      .asScala
+      .toSeq
   }
 
   override def run(c: BenchmarkContext): BenchmarkResult = {
     Validators.compound(
-      puzzles.map(puzzle =>
-        new DokuResult(Solver.solve(puzzle), puzzle, generator.boxWidth)
-      ): _*
+      puzzles.map(puzzle => new DokuResult(Solver.solve(puzzle), puzzle)): _*
     )
   }
 
@@ -61,9 +76,10 @@ final class ScalaDoku extends Benchmark {
    */
   private final class DokuResult(
     actual: Option[Array[Array[Int]]],
-    puzzle: Array[Array[Option[Int]]],
-    boxWidth: Int
+    puzzle: Array[Array[Option[Int]]]
   ) extends BenchmarkResult {
+
+    private val boxWidth = math.sqrt(puzzle.length).toInt
 
     private val sudoku = new Sudoku(boxWidth)
 
