@@ -1,8 +1,8 @@
 package org.renaissance.scala.sat
 
+import cafesat.api.FormulaBuilder
 import cafesat.api.FormulaBuilder.and
 import cafesat.api.FormulaBuilder.or
-import cafesat.api.FormulaBuilder.propVar
 import cafesat.api.Formulas.Formula
 import cafesat.api.Solver.solveForSatisfiability
 
@@ -19,6 +19,8 @@ object Solver {
 
     require(boxWidth > 1 && (boxWidth * boxWidth) == width)
     require(puzzle.forall(row => row.length == width))
+
+    val builder = new FormulaBuilder
 
     val sudoku = new Sudoku(boxWidth)
 
@@ -46,7 +48,7 @@ object Solver {
       for {
         (row, col) <- holes
         k <- candidates((row, col))
-      } yield (row, col, k) -> propVar()
+      } yield (row, col, k) -> builder.propVar()
     ).toMap
 
     /**
@@ -65,7 +67,7 @@ object Solver {
         IndexedSeq.empty
       } else {
         // s(i) stands for "at least one of literals(0..i) is true".
-        val s = IndexedSeq.fill(n - 1)(propVar())
+        val s = IndexedSeq.fill(n - 1)(builder.propVar())
 
         val clauses = IndexedSeq.newBuilder[Formula]
         clauses += (!literals(0) || s(0))
