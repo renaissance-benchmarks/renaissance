@@ -109,9 +109,19 @@ private final class ConfigParser(tags: Map[String, String]) {
         )
         .action((_, c) => c.withoutForcedGc())
 
+      opt[Unit]("no-java-check")
+        .text("Do not check benchmark Java version requirements (for execution or raw-list).")
+        .action((_, c) => c.withoutJavaCheck())
+
       opt[Unit]("no-jvm-check")
-        .text("Do not check benchmark JVM version requirements (for execution or raw-list).")
-        .action((_, c) => c.withoutJvmCheck())
+        .text("Deprecated alias of --no-java-check.")
+        .action((_, c) => {
+          Console.err.println(
+            "Warning: the --no-jvm-check flag has been replaced by --no-java-check and will be removed"
+          )
+          c.withoutJavaCheck()
+        })
+        .hidden()
 
       opt[Unit]("list")
         .text("Print the names and descriptions of all benchmarks.")

@@ -114,21 +114,39 @@ public final class BenchmarkSuite {
 
   // Other convenience methods
 
-  /** Returns the specification version of this JVM. */
+  /**
+   * Returns the specification version of the Java Virtual Machine.
+   * Note that this can differ from the Java platform version.
+   */
   public static Version jvmSpecVersion() {
     final RuntimeMXBean runtimeMXBean = ManagementFactory.getRuntimeMXBean();
     return Version.parse(runtimeMXBean.getSpecVersion());
   }
 
+  /**
+   * Returns the Java platform (class library) specification version.
+   * Note that this can differ from the JVM specification version.
+   */
+  public static Version javaSpecVersion() {
+    return Version.parse(System.getProperty("java.specification.version"));
+  }
+
   // Extra services for benchmark descriptors
 
   /**
-   * Determines the given benchmark is compatible with this JVM.
+   * Determines if a benchmark is compatible with this platform.
+   * <p>
+   * The bounds from the descriptor are compared to Java specification version
+   * ({@link #javaSpecVersion()}), not the JVM version ({@link #jvmSpecVersion()}).
+   * On a hybrid VM, such as a version 17 VM running a Java 8 class library, the
+   * two versions will differ. A benchmark that needs a class library API version
+   * 9 or higher would pass the minimal VM version check but fail later, while a
+   * benchmark that only needs JDK 8 would be excluded even though it would run.
    */
   public boolean isBenchmarkCompatible(BenchmarkDescriptor bd) {
-    final Version jvmVersion = jvmSpecVersion();
-    boolean minSatisfied = jvmVersion.compareTo(bd.jvmVersionMin()) >= 0;
-    boolean maxSatisfied = jvmVersion.compareTo(bd.jvmVersionMax()) <= 0;
+    final Version javaVersion = javaSpecVersion();
+    boolean minSatisfied = javaVersion.compareTo(bd.javaVersionMin()) >= 0;
+    boolean maxSatisfied = javaVersion.compareTo(bd.javaVersionMax()) <= 0;
     return minSatisfied && maxSatisfied;
   }
 
