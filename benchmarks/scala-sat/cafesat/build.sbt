@@ -5,7 +5,7 @@ lazy val scalaCafeSAT = (project in file("."))
     name := "CafeSat",
     organization := "com.regblanc",
     scalaVersion := (parentProject / scalaVersion).value,
-    scalacOptions := (parentProject / scalacOptions).value ++ Seq("-unchecked", "-feature"),
-    libraryDependencies += "org.scalatest" %% "scalatest" % "3.1.4" % "test",
-    Test / parallelExecution := true,
+    scalacOptions := (parentProject / scalacOptions).value ++ Seq("-unchecked", "-deprecation", "-feature"),
+    libraryDependencies += "org.scalatest" %% "scalatest" % "3.2.20" % Test,
+    Test / parallelExecution := true
   )

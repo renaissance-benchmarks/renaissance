@@ -53,7 +53,7 @@ case class Variable(varId: VarId) extends Term
 case class Constant(constId: ConstId) extends Term
 case class Constructor(sort: SortRef, ctor: CtorRef,
                        args: List[Term]) extends Term {
-  override def subTerms = args.toSeq
+  override def subTerms: Seq[Term] = args.toSeq
 }
 case class Selector(sort: SortRef, ctor: CtorRef,
                     index: Index, arg: Term) extends Term {
@@ -97,7 +97,7 @@ class AdtSolver {
   protected var sig: Signature = null
   protected var declaredTypes: Typing = null
 
-  protected val stateStack = new mutable.ArrayStack[State]
+  protected val stateStack = new mutable.Stack[State]
 
   // Invariant: size of {terms, eqClass[Siz]es, labels, ...} == nextTermId
   protected var nextTermId: TermRef = 0
@@ -353,7 +353,7 @@ class AdtSolver {
     // TODO: Substitute with some efficient data structure + algorithm
     // TODO: Simple optimization: Cache positive queries, as the set of connected pairs
     //  will only increase monotonically (within any given branch).
-    val work = new mutable.ArrayStack[TermRef]()
+    val work = new mutable.Stack[TermRef]()
     work.push(from)
     while (work.nonEmpty) {
       val t = repr(work.pop())
@@ -498,23 +498,31 @@ class AdtSolver {
         // Merge selectors with children
         case (Some(selectors), _) if esj.nonEmpty =>
           ctorOf(rj) match {
-            case Some((sort, ctor)) =>
-              for (((`sort`, `ctor`, index), sel) <- selectors)
+            case Some((rjSort, rjCtor)) =>
+              for (((sort, ctor, index), sel) <- selectors if sort == rjSort && ctor == rjCtor)
                 downSet push ((ref(sel), esj(index)))
             case _ => ???
           }
           selectorsOf.remove(ri)
         case (_, Some(selectors)) if esi.nonEmpty =>
           ctorOf(ri) match {
-            case Some((sort, ctor)) =>
-              for (((`sort`, `ctor`, index), sel) <- selectors)
+            case Some((riSort, riCtor)) =>
+              for (((sort, ctor, index), sel) <- selectors if sort == riSort && ctor == riCtor)
                 downSet push ((ref(sel), esi(index)))
             case _ => ???
           }
           // No need to remove selectors of rj, since ri will be the representative
 
-        case _ =>
-          selectorsOf.remove(ri)
+        // Neither ri nor rj is instantiated here (both esi and esj are empty),
+        // so ri absorbs rj without resolving anything against known children.
+        // rj's selectors, if any, must still move to ri, since rj stops being
+        // the representative and they would otherwise never be found again.
+        case (None, Some(selectorsj)) =>
+          selectorsOf(ri) = selectorsj
+        case (Some(_), None) =>
+          // ri's own selectors are already filed under the right key
+        case (None, None) =>
+          // Neither side has any selectors
       }
 
       if (esi.isEmpty && esj.nonEmpty)
@@ -629,22 +637,30 @@ class AdtSolver {
       downSet.push((ref(s), ref(t)))
     }
 
+    // Finds the first tester for which (a possibly side-effecting)
+    // function produces an UnsatReason and stops iteration immediately.
+    def firstConflict(ts: Iterable[Tester])(f: Tester => Option[UnsatReason]): Option[UnsatReason] =
+      ts.iterator.flatMap(f).nextOption()
+
     // [Lit-level rules / Remove]
-    inst.tests foreach {case Tester(sort, ctor, t) =>
-      val res = label(ref(t), sort, newCtorRefSet(Set(ctor)))
-      if (res.isDefined)
-        return Unsat(res.head)
+    firstConflict(inst.tests) {
+      case Tester(sort, ctor, t) => label(ref(t), sort, newCtorRefSet(Set(ctor)))
+    } match {
+      case Some(reason) => return Unsat(reason)
+      case None => ()
     }
 
     // TODO: Needs test cases
     // NOTE: Does not exactly match rule 'Remove 2' in the paper
     //  (note difference between sort(v) vs. sort of tester)
     // FIXME: ACTUALLY, neither makes sense.
-    inst.negtests foreach {case Tester(sort, ctor, t) =>
-      val ctorRefs = sig.ctorRefs(sort).diff(Set(ctor))
-      val res = label(ref(t), sort, ctorRefs)
-      if (res.isDefined)
-        return Unsat(res.head)
+    firstConflict(inst.negtests) {
+      case Tester(sort, ctor, t) =>
+        val ctorRefs = sig.ctorRefs(sort).diff(Set(ctor))
+        label(ref(t), sort, ctorRefs)
+    } match {
+      case Some(reason) => return Unsat(reason)
+      case None => ()
     }
 
     // = Apply 'normal' rules
