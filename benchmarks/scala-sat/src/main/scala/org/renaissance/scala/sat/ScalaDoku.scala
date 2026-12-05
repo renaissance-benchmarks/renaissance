@@ -26,9 +26,9 @@ object Solver {
      * respective slot.
      */
     val width = sudoku.length
-    val widthBase = math.sqrt(width).toInt
+    val boxWidth = math.sqrt(width).toInt
 
-    require(widthBase > 1 && (widthBase * widthBase) == width)
+    require(boxWidth > 1 && (boxWidth * boxWidth) == width)
     require(sudoku.forall(row => row.length == width))
 
     val vars = sudoku.map(row => row.map(_ => Array.fill(width)(propVar())))
@@ -39,7 +39,7 @@ object Solver {
     val onePerEntry = vars.flatMap(row => row.map(vs => or(vs.toIndexedSeq: _*)))
 
     /**
-     * There must be at most one of any digit in each widthBase×widthBase box.
+     * There must be at most one of any digit in each boxWidth×boxWidth box.
      * Here, `k` is the digit, `i` and `j` are the box coordinates, and
      * `r1`/`r2` are distinct rows within the box (r2 > r1), with `c1`/`c2`
      * ranging over all column combinations within the box.
@@ -47,15 +47,15 @@ object Solver {
      */
     val uniqueInGrid = for {
       k <- 0 to width - 1
-      i <- 0 to widthBase - 1
-      j <- 0 to widthBase - 1
-      r1 <- 0 to widthBase - 1
-      c1 <- 0 to widthBase - 1
-      c2 <- 0 to widthBase - 1
-      r2 <- r1 + 1 to widthBase - 1
+      i <- 0 to boxWidth - 1
+      j <- 0 to boxWidth - 1
+      r1 <- 0 to boxWidth - 1
+      c1 <- 0 to boxWidth - 1
+      c2 <- 0 to boxWidth - 1
+      r2 <- r1 + 1 to boxWidth - 1
       if c1 != c2
-    } yield !vars(widthBase * i + r1)(widthBase * j + c1)(k) ||
-      !vars(widthBase * i + r2)(widthBase * j + c2)(k)
+    } yield !vars(boxWidth * i + r1)(boxWidth * j + c1)(k) ||
+      !vars(boxWidth * i + r2)(boxWidth * j + c2)(k)
 
     /**
      * In each column, each digit appears at most once.
@@ -111,17 +111,17 @@ object Solver {
 
 }
 
-class Generator(val widthBase: Int) {
-  require(widthBase > 1, "widthBase must be greater than 1")
+class Generator(val boxWidth: Int) {
+  require(boxWidth > 1, "boxWidth must be greater than 1")
 
-  val width: Int = widthBase * widthBase
+  val width: Int = boxWidth * boxWidth
 
   private def unusedInBox(r: Int, c: Int, sudoku: Array[Array[Option[Int]]]): Set[Int] = {
-    val boxR = r / widthBase * widthBase
-    val boxC = c / widthBase * widthBase
+    val boxR = r / boxWidth * boxWidth
+    val boxC = c / boxWidth * boxWidth
 
     var output = (1 to width).toSet
-    for (r <- boxR until boxR + widthBase; c <- boxC until boxC + widthBase) {
+    for (r <- boxR until boxR + boxWidth; c <- boxC until boxC + boxWidth) {
       output -= sudoku(r)(c).getOrElse(0)
     }
 
@@ -153,11 +153,11 @@ class Generator(val widthBase: Int) {
     val sudoku = Array.fill[Option[Int]](width, width)(None)
     val rng = new scala.util.Random(seed)
 
-    // Generate the widthBase diagonal blocks with a random permutation each
-    for (b <- 0 until width by widthBase) {
+    // Generate the boxWidth diagonal blocks with a random permutation each
+    for (b <- 0 until width by boxWidth) {
       val nums = rng.shuffle((1 to width).toList)
       var idx = 0
-      for (r <- b until b + widthBase; c <- b until b + widthBase) {
+      for (r <- b until b + boxWidth; c <- b until b + boxWidth) {
         sudoku(r)(c) = Some(nums(idx))
         idx += 1
       }
@@ -219,7 +219,7 @@ class Generator(val widthBase: Int) {
 @Summary("Solves Sudoku Puzzles using Scala collections.")
 @Licenses(Array(License.MIT))
 @Repetitions(20)
-@Parameter(name = "width_base", defaultValue = "3")
+@Parameter(name = "box_width", defaultValue = "3")
 @Configuration(name = "test")
 @Configuration(name = "jmh")
 final class ScalaDoku extends Benchmark {
@@ -232,7 +232,7 @@ final class ScalaDoku extends Benchmark {
   private val SEED = 42
 
   override def setUpBeforeAll(c: BenchmarkContext): Unit = {
-    generator = new Generator(c.parameter("width_base").toInteger)
+    generator = new Generator(c.parameter("box_width").toInteger)
     puzzleSolved = generator.generate(SEED)
     puzzleWithOneHole = generator.punchHoles(puzzleSolved, 1, SEED)
     puzzleWithAFewHoles = generator.punchHoles(puzzleSolved, 3, SEED)
