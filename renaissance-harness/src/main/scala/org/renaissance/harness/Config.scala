@@ -197,15 +197,15 @@ private final class Config {
   }
 
   /**
-   * Check the JVM specification version requirements in the benchmarks
+   * Check the Java specification version requirements in the benchmarks
    * selected for execution. This is enabled by default to avoid running
-   * benchmarks on an incompatible/unsupported JVM. Can be disabled for
-   * testing purposes.
+   * benchmarks on a JVM with incompatible/unsupported Java. Can be
+   * disabled for testing purposes.
    */
-  var checkJvm = true
+  var checkJava = true
 
-  def withoutJvmCheck() = {
-    checkJvm = false
+  def withoutJavaCheck() = {
+    checkJava = false
     this
   }
 

@@ -197,8 +197,8 @@ object MarkdownGenerator {
       s"- `${b.name}` - ${b.summary}\n  \\\n  " +
         s"Default repetitions: ${b.repetitions}; " +
         s"${b.licenses.asScala.mkString(", ")} license, ${b.distro} distribution; " +
-        s"Supported JVM: ${b.jvmVersionMin.map[String](_.toString).orElse("1.8")} " +
-        s"${b.jvmVersionMax.map[String]("- " + _.toString).orElse("and later")}"
+        s"Supported Java: ${b.javaVersionMin.map[String](_.toString).orElse("1.8")} " +
+        s"${b.javaVersionMax.map[String]("- " + _.toString).orElse("and later")}"
     }
 
     val result = new StringBuilder()
@@ -236,8 +236,9 @@ from <https://renaissance.dev/download>.
 If you wish to build it yourself, please, consult [CONTRIBUTING.md](CONTRIBUTING.md)
 for instructions on building.
 
-To run a Renaissance benchmark, you need to have a JRE version 11 (or later)
-installed and execute the following `java` command:
+Even though many benchmarks are still compatible with Java platform (class library)
+version 1.8, the suite has been built for JVM version 11 (or later). To run a
+benchmark, use the `java` command from the corresponding JRE or JDK:
 
 ```
 $$ java -jar 'renaissance-gpl-${tags("renaissanceVersion")}.jar' <benchmarks>
@@ -337,7 +338,7 @@ have less restrictive licenses.
 
 Depending on your needs, you can use either of the two distributions.
 
-The list below contains the licensing information (and JVM version requirements)
+The list below contains the licensing information (and Java version requirements)
 for each benchmark.
 
 

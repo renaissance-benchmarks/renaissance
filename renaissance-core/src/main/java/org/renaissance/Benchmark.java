@@ -196,12 +196,12 @@ public interface Benchmark {
 
 
   /**
-   * The minimum JVM specification version required (inclusive).
+   * The minimum Java platform specification version required (inclusive).
    * <p>
-   * Indicates that a benchmark requires a JVM with a specification version
-   * greater than or equal to the given minimum. If the underlying JVM does
-   * not meet the requirement, the benchmark will be excluded from execution
-   * and (raw) listing.
+   * Indicates that a benchmark requires a Java platform (class library)
+   * specification version greater than or equal to the given minimum. If the
+   * underlying Java platform does not meet the requirement, the benchmark will be
+   * excluded from execution and (raw) listing.
    * <p>
    * Version numbers can only consist of one or more non-negative integers
    * separated by dots ('.'), e.g., {@code "1.8"}, or {@code "11"}.
@@ -211,28 +211,28 @@ public interface Benchmark {
   @Documented
   @Target(ElementType.TYPE)
   @Retention(RetentionPolicy.RUNTIME)
-  @interface RequiresJvm {
+  @interface RequiresJava {
     String value();
   }
 
 
   /**
-   * The maximum JVM specification version supported (inclusive).
+   * The maximum Java platform specification version supported (inclusive).
    * <p>
-   * Indicates that a benchmark supports a JVM with a specification version
-   * lower than or equal to the given maximum. If the underlying JVM does
-   * not meet the requirement, the benchmark will be excluded from execution
-   * and (raw) listing.
+   * Indicates that a benchmark supports a Java platform (class library)
+   * specification version lower than or equal to the given maximum. If the
+   * underlying Java platform does not meet the requirement, the benchmark will be
+   * excluded from execution and (raw) listing.
    * <p>
    * Version numbers can only consist of one or more non-negative integers
    * separated by dots ('.'), e.g., {@code "1.8"}, or {@code "11"}.
    * <p>
-   * If unspecified, the maximum JVM specification version is unbounded.
+   * If unspecified, the maximum Java platform specification version is unbounded.
    */
   @Documented
   @Target(ElementType.TYPE)
   @Retention(RetentionPolicy.RUNTIME)
-  @interface SupportsJvm {
+  @interface SupportsJava {
     String value();
   }
 

@@ -48,7 +48,7 @@ the bundle. Property keys specific to a particular benchmark start with the
 
  * benchmark name and description
  * benchmark module and main class
- * supported JVM versions (min, max)
+ * supported Java versions (min, max)
  * default number of repetitions
  * configurable parameters with default values
  * named configurations (parameter overrides, e.g., for smaller workloads)

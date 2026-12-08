@@ -8,7 +8,7 @@ import org.renaissance.core.BenchmarkDescriptor
 import org.renaissance.core.BenchmarkSuite
 import org.renaissance.core.BenchmarkSuite.ExtensionException
 import org.renaissance.core.BenchmarkSuite.getManifestUseModulesValue
-import org.renaissance.core.BenchmarkSuite.jvmSpecVersion
+import org.renaissance.core.BenchmarkSuite.javaSpecVersion
 import org.renaissance.core.DirUtils
 import org.renaissance.harness.ExecutionPolicies.FixedOpCount
 import org.renaissance.harness.ExecutionPolicies.FixedOpTime
@@ -78,7 +78,7 @@ object RenaissanceSuite {
       print(formatBenchmarkList(suite, realBenchmarks))
     } else if (config.printRawList) {
       val listedBenchmarks =
-        if (config.checkJvm) realBenchmarks.filter(suite.isBenchmarkCompatible)
+        if (config.checkJava) realBenchmarks.filter(suite.isBenchmarkCompatible)
         else realBenchmarks
       print(formatRawBenchmarkList(listedBenchmarks))
     } else if (config.printGroupList) {
@@ -88,7 +88,7 @@ object RenaissanceSuite {
     } else {
       // Collect specified benchmarks compatible with the JVM.
       var benchmarks = selectBenchmarks(suite, config.benchmarkSpecifiers)
-      if (config.checkJvm) {
+      if (config.checkJava) {
         benchmarks = excludeIncompatible(suite, benchmarks)
       }
 
@@ -301,9 +301,9 @@ object RenaissanceSuite {
     def versionRange(b: BenchmarkDescriptor) = {
       val result = new StringBuilder
 
-      b.jvmVersionMin().ifPresent(v => result.append(s">=$v"))
+      b.javaVersionMin().ifPresent(v => result.append(s">=$v"))
 
-      b.jvmVersionMax()
+      b.javaVersionMax()
         .ifPresent(v => {
           if (result.nonEmpty) {
             result.append(" and ")
@@ -321,7 +321,7 @@ object RenaissanceSuite {
         val isCompatible = suite.isBenchmarkCompatible(b)
         if (!isCompatible) {
           Console.err.println(
-            s"Benchmark '${b.name()}' excluded: requires JVM version ${versionRange(b)} (found ${jvmSpecVersion()})."
+            s"Benchmark '${b.name()}' excluded: requires Java version ${versionRange(b)} (found ${javaSpecVersion()})."
           )
         }
 
@@ -491,21 +491,21 @@ object RenaissanceSuite {
       result.append(foldText(summaryWords, 65, indent).mkString("\n")).append("\n")
 
       bench
-        .jvmVersionMin()
+        .javaVersionMin()
         .ifPresent(v => {
-          result.append(s"${indent}Minimum JVM version required: $v")
-          if (jvmSpecVersion().compareTo(v) < 0) {
-            result.append(s" (found ${jvmSpecVersion()})")
+          result.append(s"${indent}Minimum Java version required: $v")
+          if (javaSpecVersion().compareTo(v) < 0) {
+            result.append(s" (found ${javaSpecVersion()})")
           }
           result.append("\n")
         })
 
       bench
-        .jvmVersionMax()
+        .javaVersionMax()
         .ifPresent(v => {
-          result.append(s"${indent}Maximum JVM version supported: $v")
-          if (jvmSpecVersion().compareTo(v) > 0) {
-            result.append(s" (found ${jvmSpecVersion()})")
+          result.append(s"${indent}Maximum Java version supported: $v")
+          if (javaSpecVersion().compareTo(v) > 0) {
+            result.append(s" (found ${javaSpecVersion()})")
           }
           result.append("\n")
         })

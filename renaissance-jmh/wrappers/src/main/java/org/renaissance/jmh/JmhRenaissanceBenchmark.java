@@ -73,7 +73,7 @@ public abstract class JmhRenaissanceBenchmark {
     BenchmarkDescriptor bd = suite.getBenchmark(name);
     if (!suite.isBenchmarkCompatible(bd)) {
       String message = String.format(
-        "Benchmark '%s' is not compatible with this JVM version!", bd.name()
+        "Benchmark '%s' is not compatible with this Java runtime!", bd.name()
       );
 
       if (!fakeIncompatibleBenchmarks) {
