@@ -21,16 +21,15 @@ import scala.util.Success
 
 class RoundaboutBench extends JBench.OfflineReport {
   override def defaultConfig = Context(
-    exec.minWarmupRuns -> 80,
-    exec.maxWarmupRuns -> 160,
-    exec.benchRuns -> 72,
-    exec.independentSamples -> 8,
-    verbose -> false
+    exec.minWarmupRuns := 80,
+    exec.maxWarmupRuns := 160,
+    exec.benchRuns := 72,
+    exec.independentSamples := 8,
+    verbose := false
   )
 
   override def reporter = Reporter.Composite(
     new RegressionReporter(tester, historian),
-    new MongoDbReporter[Double],
     new HtmlReporter(true)
   )
 

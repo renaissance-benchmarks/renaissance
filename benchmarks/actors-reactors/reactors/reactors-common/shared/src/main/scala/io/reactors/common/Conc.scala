@@ -372,7 +372,7 @@ object Conqueue {
   ) extends Conqueue[T] {
     lazy val rear: Conqueue[T] = {
       val t = (evaluateTail: @unchecked) match {
-        case eager: Conqueue[T] => eager
+        case eager: Conqueue[T] @unchecked => eager
         case suspension: Function0[_] => suspension().asInstanceOf[Conqueue[T]]
       }
       evaluateTail = null
@@ -484,7 +484,7 @@ object ConcUtils {
     for (x <- xs) {
       buffer += x
     }
-    buffer
+    buffer.toSeq
   }
 
   def levelFormatter[T](num: Num[T]): String = num match {
@@ -1784,12 +1784,12 @@ object ConcUtils {
   trait Log {
     def apply(x: AnyRef): Unit
     def on: Boolean
-    def clear() {}
-    def flush() {}
+    def clear(): Unit = {}
+    def flush(): Unit = {}
   }
 
   object noLog extends Log {
-    def apply(x: AnyRef) {}
+    def apply(x: AnyRef): Unit = {}
     def on = false
   }
 
@@ -1803,7 +1803,7 @@ object ConcUtils {
     def apply(x: AnyRef) = buffer += x.toString
     def on = true
     override def clear() = buffer.clear()
-    override def flush() {
+    override def flush(): Unit = {
       proxy(buffer.mkString("\n"))
       clear()
     }

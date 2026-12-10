@@ -1499,7 +1499,7 @@ class RCellSpec extends AnyFunSuite with Matchers {
 
   def assertExceptionPropagated[S](
     create: Events[Int] => Events[S], effect: () => Unit
-  ) {
+  ): Unit = {
     val e = new Events.Emitter[Int]
     val s = create(e)
     
@@ -1601,7 +1601,7 @@ class RCellSpec extends AnyFunSuite with Matchers {
       x :: acc
     }
     val a = s onEvent { case xs =>
-      assert(xs.reverse == Stream.from(1).take(xs.length))
+      assert(xs.reverse == LazyList.from(1).take(xs.length))
     }
 
     cell := 1
@@ -1775,7 +1775,7 @@ class RCellSpec extends AnyFunSuite with Matchers {
     assert(arg)
   }
 
-  def testSynced() {
+  def testSynced(): Unit = {
     val xs = new Events.Emitter[Int]
     val ys = new Events.Emitter[Int]
     val synced = (xs sync ys) { _ + _ }
@@ -1946,12 +1946,12 @@ class RCellSpec extends AnyFunSuite with Matchers {
     var excepts = 0
     var unreactions = 0
     val observations = unreacted.onReaction(new Observer[Unit] {
-      def react(u: Unit, hint: Any) {
+      def react(u: Unit, hint: Any): Unit = {
         assert(unreactions == 0)
         events += 1
       }
       def except(t: Throwable) = excepts += 1
-      def unreact() {
+      def unreact(): Unit = {
         assert(events == 1)
         unreactions += 1
       }
@@ -2008,13 +2008,13 @@ class RCellSpec extends AnyFunSuite with Matchers {
   test("throw from onReaction") {
     val e = new Events.Emitter[Int]
     val o = e.onReaction(new Observer[Int] {
-      def react(x: Int, hint: Any) {
+      def react(x: Int, hint: Any): Unit = {
         throw TestException
       }
-      def except(t: Throwable) {
+      def except(t: Throwable): Unit = {
         throw TestException
       }
-      def unreact() {
+      def unreact(): Unit = {
         throw TestException
       }
     })

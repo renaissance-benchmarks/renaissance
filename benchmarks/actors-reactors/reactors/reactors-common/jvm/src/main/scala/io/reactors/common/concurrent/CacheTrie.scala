@@ -2,7 +2,7 @@ package io.reactors.common.concurrent
 
 
 
-import sun.misc.Unsafe
+import java.util.concurrent.atomic.AtomicInteger
 import scala.annotation.switch
 import scala.annotation.tailrec
 
@@ -14,19 +14,18 @@ class CacheTrie[K <: AnyRef, V <: AnyRef](
 ) {
   import CacheTrie._
 
-  private val unsafe: Unsafe = Platform.unsafe
   @volatile private var rawCache: Array[AnyRef] = null
   private val rawRoot: Array[AnyRef] = createWideArray()
 
   private def createWideArray(): Array[AnyRef] = {
     val node = new Array[AnyRef](16 + 1)
-    node(16) = Integer.valueOf(0)
+    node(16) = new AtomicInteger(0)
     node
   }
 
   private def createNarrowArray(): Array[AnyRef] = {
     val node = new Array[AnyRef](4 + 1)
-    node(4) = Integer.valueOf(0)
+    node(4) = new AtomicInteger(0)
     node
   }
 
@@ -36,20 +35,21 @@ class CacheTrie[K <: AnyRef, V <: AnyRef](
 
   private def usedLength(array: Array[AnyRef]) = array.length - 1
 
-  @tailrec
+  //
+  // The embedded occupancy count is only used as a fast-reject hint for the
+  // isCompressible method below. The decrement/increment operations need only
+  // to be atomic, not ordered with anything else. AtomicInteger provides such
+  // operations without having to hand-roll a CAS-retry loop.
+  //
+
   private def decrementCount(array: Array[AnyRef]): Unit = {
     val countIndex = array.length - 1
-    val count = READ(array, countIndex).asInstanceOf[Integer]
-    val newCount = Integer.valueOf(count.intValue - 1)
-    if (!CAS(array, countIndex, count, newCount)) decrementCount(array)
+    array(countIndex).asInstanceOf[AtomicInteger].getAndDecrement()
   }
 
-  @tailrec
   private def incrementCount(array: Array[AnyRef]): Unit = {
     val countIndex = array.length - 1
-    val count = READ(array, countIndex).asInstanceOf[Integer]
-    val newCount = Integer.valueOf(count.intValue + 1)
-    if (!CAS(array, countIndex, count, newCount)) incrementCount(array)
+    array(countIndex).asInstanceOf[AtomicInteger].getAndIncrement()
   }
 
   private def sequentialFixCount(array: Array[AnyRef]): Unit = {
@@ -63,37 +63,37 @@ class CacheTrie[K <: AnyRef, V <: AnyRef](
       }
       i += 1
     }
-    array(array.length - 1) = Integer.valueOf(count)
+    array(array.length - 1).asInstanceOf[AtomicInteger].setPlain(count)
   }
 
   private def READ(array: Array[AnyRef], pos: Int): AnyRef = {
-    unsafe.getObjectVolatile(array, ArrayBase + (pos << ArrayShift))
+    ArrayHandle.getVolatile(array, pos)
   }
 
   private def CAS(array: Array[AnyRef], pos: Int, ov: AnyRef, nv: AnyRef): Boolean = {
-    unsafe.compareAndSwapObject(array, ArrayBase + (pos << ArrayShift), ov, nv)
+    ArrayHandle.compareAndSet(array, pos, ov, nv)
   }
 
   private def WRITE(array: Array[AnyRef], pos: Int, nv: AnyRef): Unit = {
-    unsafe.putObjectVolatile(array, ArrayBase + (pos << ArrayShift), nv)
+    ArrayHandle.setVolatile(array, pos, nv)
   }
 
   private def READ_CACHE: Array[AnyRef] = rawCache
 
-  private def CAS_CACHE(ov: Array[AnyRef], nv: Array[AnyRef]) = {
-    unsafe.compareAndSwapObject(this, CacheTrieRawCacheOffset, ov, nv)
+  private def CAS_CACHE(ov: Array[AnyRef], nv: Array[AnyRef]): Boolean = {
+    CacheTrieRawCacheHandle.compareAndSet(this, ov, nv)
   }
 
   private def READ_WIDE(enode: ENode): Array[AnyRef] = enode.wide
 
   private def CAS_WIDE(enode: ENode, ov: Array[AnyRef], nv: Array[AnyRef]): Boolean = {
-    unsafe.compareAndSwapObject(enode, ENodeWideOffset, ov, nv)
+    ENodeWideHandle.compareAndSet(enode, ov, nv)
   }
 
   private def READ_TXN(snode: SNode[_, _]): AnyRef = snode.txn
 
   private def CAS_TXN(snode: SNode[_, _], nv: AnyRef): Boolean = {
-    unsafe.compareAndSwapObject(snode, SNodeFrozenOffset, NoTxn, nv)
+    SNodeFrozenHandle.compareAndSet(snode, NoTxn, nv)
   }
 
   private def spread(h: Int): Int = {
@@ -635,11 +635,22 @@ class CacheTrie[K <: AnyRef, V <: AnyRef](
   private def isCompressible(current: Array[AnyRef]): Boolean = {
     if (!doCompression) return false
     if (useCounters) {
-      val count = READ(current, current.length - 1).asInstanceOf[Integer].intValue
+      //
+      // Checking the current occupancy (count) enables a fast negative answer.
+      // Due to `getOpaque`, the observed count can be stale, but it does not impact
+      // correctness. If count is too high (false negative), we miss a compression
+      // opportunity, but it will be retried on next insert/remove. If the count is too
+      // low (false positive), the scan below re-reads the array contents and decides
+      // on compressibility based on that. The `getOpaque` ensures that the read always
+      // happens, just without any ordering guarantees.
+      //
+      val count = current(current.length - 1).asInstanceOf[AtomicInteger].getOpaque
       if (count > 1) {
         return false
       }
     }
+
+    // Check if there is at most one SNode element.
     var found: AnyRef = null
     var i = 0
     while (i < usedLength(current)) {
@@ -758,7 +769,7 @@ class CacheTrie[K <: AnyRef, V <: AnyRef](
       if (compressed == null) {
         decrementCount(parent)
       }
-      return compressed == null || compressed.isInstanceOf[SNode[K, V]]
+      return compressed == null || compressed.isInstanceOf[SNode[_, _]]
     }
     return false
   }
@@ -778,7 +789,7 @@ class CacheTrie[K <: AnyRef, V <: AnyRef](
       if (compressed == null) {
         decrementCount(parent)
       }
-      return compressed == null || compressed.isInstanceOf[SNode[K, V]]
+      return compressed == null || compressed.isInstanceOf[SNode[_, _]]
     }
     return false
   }
@@ -1148,7 +1159,7 @@ class CacheTrie[K <: AnyRef, V <: AnyRef](
         an(pos1) = sn1
         val pos2 = (sn2.hash >>> level) & (usedLength(an) - 1)
         an(pos2) = sn2
-        an(an.length - 1) = Integer.valueOf(2)
+        an(an.length - 1) = new AtomicInteger(2)
         an
       } else {
         val an = createWideArray()
@@ -1439,7 +1450,7 @@ class CacheTrie[K <: AnyRef, V <: AnyRef](
     }
 
     // Debug information.
-    def printDebugInformation() {
+    def printDebugInformation(): Unit = {
       println(debugPerLevelDistribution)
       println(s"best level:  ${bestLevel} (count: $bestCount)")
       println(s"cache level: ${stats.level} (count: $cacheCount)")
@@ -1709,7 +1720,7 @@ class CacheTrie[K <: AnyRef, V <: AnyRef](
         }
         i += 1
       }
-      assert(count == node(node.length - 1).asInstanceOf[Integer],
+      assert(count == node(node.length - 1).asInstanceOf[AtomicInteger].get(),
         s"Counted $count, node: ${ANode.toString(node)}")
     }
     traverse(rawRoot)
@@ -1718,24 +1729,15 @@ class CacheTrie[K <: AnyRef, V <: AnyRef](
 
 
 object CacheTrie {
-  private val ArrayBase = Platform.unsafe.arrayBaseOffset(classOf[Array[AnyRef]])
-  private val ArrayShift = {
-    val scale = Platform.unsafe.arrayIndexScale(classOf[Array[AnyRef]])
-    require((scale & (scale - 1)) == 0)
-    31 - Integer.numberOfLeadingZeros(scale)
-  }
-  private val ENodeWideOffset = {
-    val field = classOf[ENode].getDeclaredField("wide")
-    Platform.objectFieldOffset(field)
-  }
-  private val SNodeFrozenOffset = {
-    val field = classOf[SNode[_, _]].getDeclaredField("txn")
-    Platform.objectFieldOffset(field)
-  }
-  private val CacheTrieRawCacheOffset = {
-    val field = classOf[CacheTrie[_, _]].getDeclaredField("rawCache")
-    Platform.objectFieldOffset(field)
-  }
+  private val ArrayHandle = Platform.arrayHandle[Array[AnyRef]]
+
+  private val ENodeWideHandle =
+    Platform.declaredFieldHandle[ENode]("wide")
+  private val SNodeFrozenHandle =
+    Platform.declaredFieldHandle[SNode[_, _]]("txn")
+  private val CacheTrieRawCacheHandle =
+    Platform.declaredFieldHandle[CacheTrie[_, _]]("rawCache")
+
   private val availableProcessors = Runtime.getRuntime.availableProcessors()
 
   /* result types */

@@ -20,21 +20,16 @@ class CacheTrieRemoveBenches extends JBench.OfflineReport {
 
   override def reporter: Reporter[Double] = Reporter.Composite(
     new RegressionReporter(tester, historian),
-    HtmlReporter(!online),
-    new PGFPlotsReporter[Double](
-      referenceCurve = "CHM",
-      legend = false,
-      cutoffs = Set("skiplist")
-    )
+    HtmlReporter(!online)
   )
 
   override def defaultConfig = Context(
-    exec.minWarmupRuns -> 80,
-    exec.maxWarmupRuns -> 200,
-    exec.independentSamples -> 1,
-    exec.benchRuns -> 30,
-    exec.jvmflags -> List("-server", "-verbose:gc", "-Xmx6092m", "-Xms6092m"),
-    verbose -> true
+    exec.minWarmupRuns := 80,
+    exec.maxWarmupRuns := 200,
+    exec.independentSamples := 1,
+    exec.benchRuns := 30,
+    exec.jvmflags := List("-server", "-verbose:gc", "-Xmx6092m", "-Xms6092m"),
+    verbose := true
   )
 
   case class Wrapper(value: Int) extends Comparable[Wrapper] {

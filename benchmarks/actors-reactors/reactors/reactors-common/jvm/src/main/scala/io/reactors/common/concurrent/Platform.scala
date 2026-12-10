@@ -2,18 +2,13 @@ package io.reactors.common.concurrent
 
 
 
+import java.lang.invoke.{MethodHandle, MethodHandles, MethodType, VarHandle}
 import java.lang.reflect.Field
-import sun.misc.Unsafe
+import scala.reflect.ClassTag
 
 
 
 object Platform {
-  val unsafe = {
-    val unsafeInstanceField = classOf[Unsafe].getDeclaredField("theUnsafe")
-    unsafeInstanceField.setAccessible(true)
-    unsafeInstanceField.get(null).asInstanceOf[Unsafe]
-  }
-
   implicit def globalExecutionContext: scala.concurrent.ExecutionContext =
     scala.concurrent.ExecutionContext.Implicits.global
 
@@ -23,11 +18,53 @@ object Platform {
    */
   def currentThreadId: Long = Thread.currentThread.getId
 
-  /*
-   * `Unsafe.objectFieldOffset(Field)` is deprecated in favor of VarHandle, added
-   * in Java 9. Switching to VarHandle would mean rewriting the CAS code that uses
-   * these offsets, not just this lookup. For now we keep using the deprecated method
-   * through this one place, earning only a single deprecation warning.
+  /** Returns a [[VarHandle]] for a given field. When created for a statically
+   *  known field (class scope), the JIT can treat it as an effectively-constant
+   *  value that can be folded into the generated machine code, which is on par
+   *  with Unsafe performance-wise. When created dynamically per-instance, the
+   *  performance is worse than Unsafe and using [[MethodHandle]] accessors is
+   *  better than a [[VarHandle]], especially on writes.
+   *
+   *  NB: [[VarHandle]] cannot be used to set a final field even after it has
+   *  been made accessible.
    */
-  def objectFieldOffset(field: Field): Long = unsafe.objectFieldOffset(field)
+  def declaredFieldHandle[T](name: String)(implicit tag: ClassTag[T]): VarHandle = {
+    MethodHandles.privateLookupIn(
+      tag.runtimeClass, MethodHandles.lookup()
+    ).unreflectVarHandle(tag.runtimeClass.getDeclaredField(name))
+  }
+
+  def arrayHandle[T <: Array[_]](implicit tag: ClassTag[T]): VarHandle = {
+    MethodHandles.arrayElementVarHandle(tag.runtimeClass)
+  }
+
+  private val baseLookup = MethodHandles.lookup()
+
+  /** Returns a (getter, setter) pair of [[MethodHandle]] accessors for a field
+   *  whose declaring class is not known until runtime (unlike
+   *  [[declaredFieldHandle]]).
+   *
+   *  Both handles are adapted to take a plain Object receiver (callers only have
+   *  an erased reference in hand) and a plain Object value (for reference fields
+   *  only). Accessors for primitive fields retain the value type to avoid boxing.
+   *
+   *  A [[MethodHandle]] adapted once via `asType` and invoked with `invokeExact`
+   *  stays fast regardless of how many declaring classes share the call site.
+   */
+  def fieldAccessors(field: Field): (MethodHandle, MethodHandle) = {
+    val lookup = MethodHandles.privateLookupIn(field.getDeclaringClass, baseLookup)
+
+    val rawGetter = lookup.unreflectGetter(field)
+    val rawSetter = lookup.unreflectSetter(field)
+
+    val valueType: Class[_] = {
+      val fieldType: Class[_] = field.getType
+      if (fieldType.isPrimitive) fieldType else classOf[Object]
+    }
+
+    (
+      rawGetter.asType(MethodType.methodType(valueType, classOf[Object])),
+      rawSetter.asType(MethodType.methodType(Void.TYPE, classOf[Object], valueType))
+    )
+  }
 }

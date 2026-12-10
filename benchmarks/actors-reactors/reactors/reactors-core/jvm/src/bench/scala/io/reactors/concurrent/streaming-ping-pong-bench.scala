@@ -20,16 +20,15 @@ import scala.util.Failure
 
 class StreamingPingPongBench extends JBench.OfflineReport {
   override def defaultConfig = Context(
-    exec.minWarmupRuns -> 150,
-    exec.maxWarmupRuns -> 300,
-    exec.benchRuns -> 120,
-    exec.independentSamples -> 6,
-    verbose -> true
+    exec.minWarmupRuns := 150,
+    exec.maxWarmupRuns := 300,
+    exec.benchRuns := 120,
+    exec.independentSamples := 6,
+    verbose := true
   )
 
   override def reporter = Reporter.Composite(
     new RegressionReporter(tester, historian),
-    new MongoDbReporter[Double],
     new HtmlReporter(true)
   )
 
@@ -73,11 +72,11 @@ class StreamingPingPongBench extends JBench.OfflineReport {
 
   var actorSystem: ActorSystem = _
 
-  def akkaPingPongSetup() {
+  def akkaPingPongSetup(): Unit = {
     actorSystem = ActorSystem("actor-bench")
   }
 
-  def akkaPingPongTeardown() {
+  def akkaPingPongTeardown(): Unit = {
     actorSystem.terminate()
   }
 
@@ -106,7 +105,7 @@ object StreamingPingPongBench {
     def receive = {
       case _ =>
         left -= 1
-        sender ! "pong"
+        sender() ! "pong"
         if (left == 0) context.stop(self)
     }
   }
@@ -119,7 +118,7 @@ object StreamingPingPongBench {
       case _ =>
         left -= 1
         if (left > 0) {
-          sender ! "ping"
+          sender() ! "ping"
         } else {
           done.success(true)
           context.stop(self)

@@ -17,11 +17,11 @@ class CacheTrieFootprintBenches extends JBench.OfflineReport {
   override def measurer = new Executor.Measurer.MemoryFootprint
 
   override def defaultConfig = Context(
-    exec.minWarmupRuns -> 1,
-    exec.maxWarmupRuns -> 1,
-    exec.benchRuns -> 4,
-    exec.independentSamples -> 1,
-    verbose -> true
+    exec.minWarmupRuns := 1,
+    exec.maxWarmupRuns := 1,
+    exec.benchRuns := 4,
+    exec.independentSamples := 1,
+    verbose := true
   )
 
   val numElems = 2000000
@@ -103,11 +103,11 @@ class CacheTrieBenches extends JBench.OfflineReport {
     org.scalameter.reporting.RegressionReporter.Historian.Complete()
 
   override def defaultConfig = Context(
-    exec.minWarmupRuns -> 40,
-    exec.maxWarmupRuns -> 60,
-    exec.independentSamples -> 1,
-    exec.jvmflags -> List("-server", "-verbose:gc", "-Xmx6092m", "-Xms6092m"),
-    verbose -> true
+    exec.minWarmupRuns := 40,
+    exec.maxWarmupRuns := 60,
+    exec.independentSamples := 1,
+    exec.jvmflags := List("-server", "-verbose:gc", "-Xmx6092m", "-Xms6092m"),
+    verbose := true
   )
 
   case class Wrapper(value: Int) extends Comparable[Wrapper] {
@@ -232,7 +232,7 @@ class CacheTrieBenches extends JBench.OfflineReport {
    var i = 0
    var sum = 0
    while (i < size) {
-     sum += trie.lookup(elems(i)).value
+     sum += trie.getOrElse(elems(i), null).value
      i += 1
    }
    sum
@@ -422,7 +422,7 @@ class CacheTrieBenches extends JBench.OfflineReport {
         var i = 0
         while (i < parElems / p) {
           val v = elems(k * parElems / p + i)
-          xs.lookup(v)
+          xs.getOrElse(v, null)
           i += 1
         }
       }
@@ -555,7 +555,7 @@ class BirthdaySimulations extends AnyFunSuite {
       trie.insert(i.toString + "/" + sz.toString, i.toString)
       i += 1
     }
-    println(f"$sz%5d ${trie.debugLoadFactor}%s")
+    println(f"$sz%5d ${trie.debugLoadFactor()}%s")
   }
 
   test("load factor") {

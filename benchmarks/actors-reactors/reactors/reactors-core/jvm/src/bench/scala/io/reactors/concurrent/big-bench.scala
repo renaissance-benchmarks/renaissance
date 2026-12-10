@@ -21,16 +21,15 @@ import scala.util.Success
 
 class BigBench extends JBench.OfflineReport {
   override def defaultConfig = Context(
-    exec.minWarmupRuns -> 20,
-    exec.maxWarmupRuns -> 40,
-    exec.benchRuns -> 72,
-    exec.independentSamples -> 8,
-    verbose -> true
+    exec.minWarmupRuns := 20,
+    exec.maxWarmupRuns := 40,
+    exec.benchRuns := 72,
+    exec.independentSamples := 8,
+    verbose := true
   )
 
   override def reporter = Reporter.Composite(
     new RegressionReporter(tester, historian),
-    new MongoDbReporter[Double],
     new HtmlReporter(true)
   )
 
@@ -64,7 +63,7 @@ class BigBench extends JBench.OfflineReport {
       var left = sz
       val responses = system.channels.open[String]
       val ping = Ping(responses.channel)
-      def doPing() {
+      def doPing(): Unit = {
         workers(random.nextInt(workers.length)) ! ping
       }
       responses.events.on {
@@ -87,11 +86,11 @@ class BigBench extends JBench.OfflineReport {
 
   var actorSystem: ActorSystem = _
 
-  def akkaSetup() {
+  def akkaSetup(): Unit = {
     actorSystem = ActorSystem("actor-bench")
   }
 
-  def akkaTeardown() {
+  def akkaTeardown(): Unit = {
     actorSystem.terminate()
   }
 
@@ -155,7 +154,7 @@ extends Actor {
   val random = new Random
   var left = sz
   val ping = ActorPing(self)
-  def doPing() {
+  def doPing(): Unit = {
     workers(random.nextInt(workers.length)) ! ping
   }
   def receive = {

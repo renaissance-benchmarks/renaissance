@@ -244,7 +244,7 @@ extends BaseJvmReactorSystemCheck(name) with ExtendedProperties {
             rem -= v
             check()
           }
-          def check() {
+          def check(): Unit = {
             if (rem.size == 0) {
               self.main.seal()
               odd.seal()

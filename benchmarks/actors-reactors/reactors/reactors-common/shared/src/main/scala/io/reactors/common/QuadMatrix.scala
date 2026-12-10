@@ -25,7 +25,7 @@ class QuadMatrix[@specialized(Int, Long, Double) T](
   private[reactors] var flatPool: FixedSizePool[QuadMatrix.Node.Flat[T]] = _
   val nil = arrayable.nil
 
-  private[reactors] def init(self: QuadMatrix[T]) {
+  private[reactors] def init(self: QuadMatrix[T]): Unit = {
     roots = new HashMatrix[QuadMatrix.Node[T]]
     blockSize = 1 << blockExponent
     blockMask = blockSize - 1
@@ -46,7 +46,7 @@ class QuadMatrix[@specialized(Int, Long, Double) T](
   }
   init(this)
 
-  private[reactors] def fillPools(self: QuadMatrix[T]) {
+  private[reactors] def fillPools(self: QuadMatrix[T]): Unit = {
     var i = 0
     while (i < poolSize) {
       forkPool.release(QuadMatrix.Node.Fork.empty(self))
@@ -70,7 +70,7 @@ class QuadMatrix[@specialized(Int, Long, Double) T](
     case _ => // Not releasing Empty nodes.
   }
 
-  def fillPools() {
+  def fillPools(): Unit = {
     fillPools(this)
   }
 
@@ -118,11 +118,11 @@ class QuadMatrix[@specialized(Int, Long, Double) T](
     }
   }
 
-  protected def clearSpecialized(self: QuadMatrix[T]) {
+  protected def clearSpecialized(self: QuadMatrix[T]): Unit = {
     roots.clear()
   }
 
-  def clear() {
+  def clear(): Unit = {
     clearSpecialized(this)
   }
 
@@ -167,7 +167,7 @@ object QuadMatrix {
     val self: QuadMatrix[T], val gxf: Int, val gyf: Int, val gxu: Int, val gyu: Int,
     val includeNil: Boolean
   ) extends Matrix.Area[T] {
-    def foreach(a: Matrix.Action[T]) {
+    def foreach(a: Matrix.Action[T]): Unit = {
       val exp = self.blockExponent
       var byc = gyf >> exp
       val byt = gyu >> exp
@@ -202,7 +202,7 @@ object QuadMatrix {
       }
     }
 
-    def copy(a: Array[T]) {
+    def copy(a: Array[T]): Unit = {
       val width = gxu - gxf
       val exp = self.blockExponent
       var byc = gyf >> exp
@@ -236,7 +236,9 @@ object QuadMatrix {
       }
     }
 
-    def foreachNil(gxf: Int, gyf: Int, gxu: Int, gyu: Int, a: Matrix.Action[T]) {
+    def foreachNil(
+      gxf: Int, gyf: Int, gxu: Int, gyu: Int, a: Matrix.Action[T]
+    ): Unit = {
       val nil = self.nil
       var y = gyf
       while (y < gyu) {
@@ -250,7 +252,7 @@ object QuadMatrix {
     }
 
     def copyNil(gxf: Int, gyf: Int, gxu: Int, gyu: Int, x0: Int, y0: Int, width: Int,
-      a: Array[T]) {
+      a: Array[T]): Unit = {
       val nil = self.nil
       var y = gyf
       while (y < gyu) {
@@ -292,7 +294,7 @@ object QuadMatrix {
       def remove(x: Int, y: Int, exp: Int, self: QuadMatrix[T]): Node[T] = this
       def foreach(exp: Int, x0: Int, y0: Int, f: XY => Unit): Unit = {}
       def areaForeach(gxf: Int, gyf: Int, gxu: Int, gyu: Int, gxm: Int, gym: Int,
-        hsz: Int, a: Matrix.Action[T], includeNil: Boolean, nil: T) {
+        hsz: Int, a: Matrix.Action[T], includeNil: Boolean, nil: T): Unit = {
         if (includeNil) {
           var y = gyf
           while (y < gyu) {
@@ -326,7 +328,7 @@ object QuadMatrix {
     extends Node[T] {
       private[reactors] var children: Array[Node[T]] = _
 
-      private[reactors] def init(self: Fork[T]) {
+      private[reactors] def init(self: Fork[T]): Unit = {
         children = new Array(4)
       }
       init(this)
@@ -335,7 +337,7 @@ object QuadMatrix {
 
       def isLeaf = false
 
-      def clear(self: QuadMatrix[T]) {
+      def clear(self: QuadMatrix[T]): Unit = {
         children(0) = self.empty
         children(1) = self.empty
         children(2) = self.empty
@@ -414,7 +416,7 @@ object QuadMatrix {
       }
 
       def areaForeach(gxf: Int, gyf: Int, gxu: Int, gyu: Int, gxm: Int, gym: Int,
-        hsz: Int, a: Matrix.Action[T], includeNil: Boolean, nil: T) {
+        hsz: Int, a: Matrix.Action[T], includeNil: Boolean, nil: T): Unit = {
         val nhsz = hsz >> 1
         if (gxf < gxm && gyf < gym)
           children(0).areaForeach(
@@ -470,7 +472,7 @@ object QuadMatrix {
       private[reactors] var coordinates: Array[Int] = _
       private[reactors] var elements: Array[T] = _
 
-      private[reactors] def init(self: Leaf[T]) {
+      private[reactors] def init(self: Leaf[T]): Unit = {
         coordinates = new Array(8)
         elements = arrayable.newArray(4)
       }
@@ -561,7 +563,7 @@ object QuadMatrix {
         return this
       }
 
-      def rise(x: Int, y: Int) {
+      def rise(x: Int, y: Int): Unit = {
         var i = 0
         val nil = arrayable.nil
         while (i < elements.length && elements(i) != nil) {
@@ -571,7 +573,7 @@ object QuadMatrix {
         }
       }
 
-      def clear() {
+      def clear(): Unit = {
         val nil = arrayable.nil
         elements(0) = nil
         elements(1) = nil
@@ -591,7 +593,7 @@ object QuadMatrix {
       }
 
       def areaForeach(gxf: Int, gyf: Int, gxu: Int, gyu: Int, gxm: Int, gym: Int,
-        hsz: Int, a: Matrix.Action[T], includeNil: Boolean, nil: T) {
+        hsz: Int, a: Matrix.Action[T], includeNil: Boolean, nil: T): Unit = {
         if (!includeNil) {
           var i = 0
           while (i < elements.length && elements(i) != nil) {
@@ -667,7 +669,7 @@ object QuadMatrix {
       private[reactors] var matrix: Array[T] = _
       private[reactors] var count: Int =_
 
-      private[reactors] def init(self: Flat[T]) {
+      private[reactors] def init(self: Flat[T]): Unit = {
         matrix = arrayable.newArray(16)
         count = 0
       }
@@ -729,7 +731,7 @@ object QuadMatrix {
       }
 
       def areaForeach(gxf: Int, gyf: Int, gxu: Int, gyu: Int, gxm: Int, gym: Int,
-        hsz: Int, a: Matrix.Action[T], includeNil: Boolean, nil: T) {
+        hsz: Int, a: Matrix.Action[T], includeNil: Boolean, nil: T): Unit = {
         var y = gyf
         while (y < gyu) {
           var x = gxf

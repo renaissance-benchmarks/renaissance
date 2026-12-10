@@ -6,7 +6,7 @@ import com.typesafe.config._
 import java.net.InetSocketAddress
 import java.lang.reflect._
 import scala.collection._
-import scala.collection.JavaConverters._
+import scala.jdk.CollectionConverters._
 import scala.collection.concurrent.TrieMap
 
 
@@ -16,11 +16,11 @@ object Platform {
     def int(path: String): Int = config.getInt(path)
     def string(path: String): String = config.getString(path)
     def double(path: String): Double = config.getDouble(path)
-    def list(path: String): Seq[Configuration] = {
+    def list(path: String): scala.Seq[Configuration] = {
       val elems = config.getObjectList(path).iterator().asScala.toSeq
       elems.map(c => new HoconConfiguration(c.toConfig))
     }
-    def children(path: String): Seq[Configuration] = {
+    def children(path: String): scala.Seq[Configuration] = {
       config.getConfig(path).root.values.asScala.collect {
         case c: ConfigObject => c.toConfig
       }.map(c => new HoconConfiguration(c)).toSeq
@@ -134,7 +134,7 @@ object Platform {
     def instantiate[T](clazz: Class[T], args: Seq[Any]): T = {
       val ctor = matchingConstructor(clazz, args)
       ctor.setAccessible(true)
-      ctor.newInstance(args.asInstanceOf[Seq[AnyRef]]: _*)
+      ctor.newInstance(args.asInstanceOf[Seq[AnyRef]].toArray: _*)
     }
 
     def instantiate[T](name: String, args: Seq[Any]): T = {

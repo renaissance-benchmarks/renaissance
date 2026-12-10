@@ -19,15 +19,15 @@ package object reactors {
    */
   class Spec[@spec(Int, Long, Double) T]
 
-  implicit val intSpec = new Spec[Int]
+  implicit val intSpec: Spec[Int] = new Spec[Int]
 
-  implicit val longSpec = new Spec[Long]
+  implicit val longSpec: Spec[Long] = new Spec[Long]
 
-  implicit val doubleSpec = new Spec[Double]
+  implicit val doubleSpec: Spec[Double] = new Spec[Double]
 
   private val anySpecValue = new Spec[Any]
 
-  implicit def anySpec[T] = anySpecValue.asInstanceOf[Spec[T]]
+  implicit def anySpec[T]: Spec[T] = anySpecValue.asInstanceOf[Spec[T]]
 
   /* basic abstractions */
 

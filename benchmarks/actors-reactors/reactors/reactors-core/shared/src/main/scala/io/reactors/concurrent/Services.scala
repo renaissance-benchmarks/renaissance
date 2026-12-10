@@ -62,7 +62,7 @@ abstract class Services extends Platform.Reflectable {
   }
 
   /** Shut down all services. */
-  protected def shutdownServices() {
+  protected def shutdownServices(): Unit = {
     for ((_, service) <- services) {
       service.asInstanceOf[Protocol.Service].shutdown()
     }

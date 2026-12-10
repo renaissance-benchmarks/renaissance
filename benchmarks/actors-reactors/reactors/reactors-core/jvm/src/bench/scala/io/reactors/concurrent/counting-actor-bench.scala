@@ -20,16 +20,15 @@ import scala.util.Failure
 
 class CountingActorBench extends JBench.OfflineReport {
   override def defaultConfig = Context(
-    exec.minWarmupRuns -> 80,
-    exec.maxWarmupRuns -> 120,
-    exec.benchRuns -> 72,
-    exec.independentSamples -> 4,
-    verbose -> true
+    exec.minWarmupRuns := 80,
+    exec.maxWarmupRuns := 120,
+    exec.benchRuns := 72,
+    exec.independentSamples := 4,
+    verbose := true
   )
 
   override def reporter = Reporter.Composite(
     new RegressionReporter(tester, historian),
-    new MongoDbReporter[Double],
     new HtmlReporter(true)
   )
 
@@ -74,11 +73,11 @@ class CountingActorBench extends JBench.OfflineReport {
 
   var actorSystem: ActorSystem = _
 
-  def akkaCountingActorSetup() {
+  def akkaCountingActorSetup(): Unit = {
     actorSystem = ActorSystem("actor-bench")
   }
 
-  def akkaCountingActorTeardown() {
+  def akkaCountingActorTeardown(): Unit = {
     actorSystem.terminate()
   }
 
@@ -111,7 +110,7 @@ class CountingActor(val done: Promise[Int]) extends Actor {
 
 
 class ProducerActor(val counting: ActorRef, val sz: Int) extends Actor {
-  override def preStart() {
+  override def preStart(): Unit = {
     var i = 0
     while (i < sz) {
       counting ! "inc"

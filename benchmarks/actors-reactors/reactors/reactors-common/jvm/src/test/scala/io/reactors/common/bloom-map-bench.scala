@@ -10,10 +10,10 @@ import org.scalameter.picklers.noPickler._
 
 class BloomMapBoxingBench extends Bench.Forked[Long] {
   override def defaultConfig: Context = Context(
-    exec.minWarmupRuns -> 2,
-    exec.maxWarmupRuns -> 5,
-    exec.independentSamples -> 1,
-    verbose -> false
+    exec.minWarmupRuns := 2,
+    exec.maxWarmupRuns := 5,
+    exec.independentSamples := 1,
+    verbose := false
   )
 
   def measurer: Measurer[Long] =
@@ -31,7 +31,7 @@ class BloomMapBoxingBench extends Bench.Forked[Long] {
   val elems = (0 until 10000).map(_.toString)
 
   measure method "BloomMap.get/put/remove" config (
-    reports.validation.predicate -> { (n: Any) => n == 0 }
+    reports.validation.predicate := { (n: Any) => n == 0 }
   ) in {
     using(Gen.single("size")(10000)) in { size =>
       val bloom = new BloomMap[String, Int]

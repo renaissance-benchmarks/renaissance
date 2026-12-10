@@ -27,7 +27,7 @@ extends Protocol.Service {
 
   def this(s: ReactorSystem) = this(s, url => url.openStream())
 
-  def shutdown() {
+  def shutdown(): Unit = {
     networkRequestForkJoinPool.shutdown()
   }
 

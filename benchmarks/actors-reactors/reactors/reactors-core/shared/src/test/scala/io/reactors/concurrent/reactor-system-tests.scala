@@ -206,7 +206,7 @@ class ReactorSystemTest extends AsyncFunSuite
 with Matchers with AsyncTimeLimitedTests {
   def timeLimit = 10.seconds
 
-  implicit override def executionContext =
+  implicit override def executionContext: scala.concurrent.ExecutionContext =
     io.reactors.common.concurrent.Platform.globalExecutionContext
 
   test("system should return without throwing") {
@@ -362,7 +362,7 @@ with Matchers with AsyncTimeLimitedTests {
     val system = ReactorSystem.default("test")
     val p = Promise[Boolean]()
     val ch = system.spawn(Proto[ReactorScheduledReactor](p))
-    def resend(left: Int) {
+    def resend(left: Int): Unit = {
       if (left > 0) {
         afterTime(60.millis) {
           ch ! "dummy"
@@ -433,7 +433,7 @@ with Matchers with AsyncTimeLimitedTests {
 
   test("channel resolution reactor should look up channels when asked") {
     val system = ReactorSystem.default("test")
-    val p = Promise[Boolean]
+    val p = Promise[Boolean]()
     system.spawn(Proto[ChannelsAskReactor](p).withName("chaki"))
     p.future.onComplete(_ => system.shutdown())
     p.future.map(t => assert(t))
@@ -441,7 +441,7 @@ with Matchers with AsyncTimeLimitedTests {
 
   test("channel await reactor should await channels when asked") {
     val system = ReactorSystem.default("test")
-    val p = Promise[String]
+    val p = Promise[String]()
     val awaitee = Reactor[String] { self =>
       self.main.events.onEvent { x =>
         p.success(x)
@@ -464,8 +464,8 @@ with Matchers with AsyncTimeLimitedTests {
 
   test("channel await reactor should await a channel that appears later") {
     val system = ReactorSystem.default("test")
-    val done = Promise[Boolean]
-    val p = Promise[String]
+    val done = Promise[Boolean]()
+    val p = Promise[String]()
     val ch = system.spawn(Reactor[String] { self =>
       val answer = system.channels.daemon.open[Channel[_]]
       system.names.await ! (("awaitee#main", answer.channel))

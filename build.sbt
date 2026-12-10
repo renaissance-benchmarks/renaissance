@@ -280,7 +280,7 @@ lazy val actorsAkkaBenchmarks = (project in file("benchmarks/actors-akka"))
 lazy val actorsReactorsBenchmarks = (project in file("benchmarks/actors-reactors"))
   .settings(
     name := "actors-reactors",
-    commonSettingsScala212
+    commonSettingsScala213
   )
   .dependsOn(
     renaissanceCore % "provided",

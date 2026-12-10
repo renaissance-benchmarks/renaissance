@@ -12,14 +12,14 @@ class BinaryHeap[@specialized(Int, Long, Double) T](val initialSize: Int = 16)(
   private var array: Array[T] = _
   private var sz = 0
 
-  private def init(dummy: BinaryHeap[T]) {
+  private def init(dummy: BinaryHeap[T]): Unit = {
     array = arrayable.newRawArray(initialSize)
     sz = 0
   }
 
   init(this)
 
-  private def fixUp(arr: Array[T], from: Int) {
+  private def fixUp(arr: Array[T], from: Int): Unit = {
     var pos = from
     while (pos > 1 && order.gt(arr(pos / 2), arr(pos))) {
       val tmp = arr(pos)
@@ -29,7 +29,7 @@ class BinaryHeap[@specialized(Int, Long, Double) T](val initialSize: Int = 16)(
     }
   }
 
-  private def fixDown(arr: Array[T], from: Int, to: Int) {
+  private def fixDown(arr: Array[T], from: Int, to: Int): Unit = {
     var pos = from
     val arr = array
     while (2 * pos <= to) {
@@ -47,7 +47,7 @@ class BinaryHeap[@specialized(Int, Long, Double) T](val initialSize: Int = 16)(
     }
   }
 
-  private def grow(dummy: BinaryHeap[T]) {
+  private def grow(dummy: BinaryHeap[T]): Unit = {
     val narray = arrayable.newRawArray(array.size * 2)
     System.arraycopy(array, 1, narray, 1, sz)
     array = narray
@@ -90,7 +90,7 @@ class BinaryHeap[@specialized(Int, Long, Double) T](val initialSize: Int = 16)(
     }
   }
 
-  def clear() {
+  def clear(): Unit = {
     array = arrayable.newArray(initialSize)
     sz = 0
   }
