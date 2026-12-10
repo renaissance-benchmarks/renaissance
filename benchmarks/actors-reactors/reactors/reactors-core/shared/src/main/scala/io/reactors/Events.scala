@@ -98,7 +98,7 @@ trait Events[@spec(Int, Long, Double) T] {
    *  @return            a subcriptions for unsubscribing from reactions
    */
   def onEvent(observer: T => Unit): Subscription = {
-    onEventOrDone(observer)(() => {})
+    onEventOrDone(observer)(())
   }
 
   /** Registers callback for events that match the specified patterns.

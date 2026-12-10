@@ -13,7 +13,8 @@ import scala.collection.mutable
 
 class ClassDescriptor(
   val klazz: Class[_],
-  val fields: Array[FieldDescriptor]
+  val fields: Array[FieldDescriptor],
+  val module: AnyRef
 )
 
 
@@ -124,22 +125,26 @@ object ClassDescriptor {
       throw new IllegalArgumentException(s"Class $klazz cannot be marshaled")
     }
 
+    val ownFields = klazz.getDeclaredFields
+    val moduleInstance = ownFields.find(_.getName == "MODULE$").map(_.get(null)).orNull
+
     val fields = mutable.ArrayBuffer[Field]()
-    var ancestor = klazz
+    fields ++= ownFields.filter(isMarshalableField)
+
+    var ancestor: Class[_] = klazz.getSuperclass
     while (ancestor != null) {
-      val marshalableFields =
-        ancestor.getDeclaredFields.filter(isMarshalableField)
-      for (field <- marshalableFields) {
-        field.setAccessible(true)
-      }
-      fields ++= marshalableFields
+      fields ++= ancestor.getDeclaredFields.filter(isMarshalableField)
       ancestor = ancestor.getSuperclass
+    }
+
+    for (field <- fields) {
+      field.setAccessible(true)
     }
 
     val fieldDescriptors = fields.map(f => new FieldDescriptor(f)).toArray
     Arrays.sort(fieldDescriptors, fieldComparator)
 
-    new ClassDescriptor(klazz, fieldDescriptors)
+    new ClassDescriptor(klazz, fieldDescriptors, moduleInstance)
   }
 
   private def canBeMarshaled(cls: Class[_]): Boolean = {

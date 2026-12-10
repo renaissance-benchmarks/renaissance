@@ -21,7 +21,7 @@ object Platform {
       elems.map(c => new HoconConfiguration(c.toConfig))
     }
     def children(path: String): Seq[Configuration] = {
-      config.getConfig("remote").root.values.asScala.collect {
+      config.getConfig(path).root.values.asScala.collect {
         case c: ConfigObject => c.toConfig
       }.map(c => new HoconConfiguration(c)).toSeq
     }
