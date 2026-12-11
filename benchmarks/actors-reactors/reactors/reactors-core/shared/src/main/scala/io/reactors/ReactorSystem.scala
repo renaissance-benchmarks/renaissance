@@ -22,13 +22,12 @@ import scala.collection._
 class ReactorSystem(
   val name: String,
   val bundle: ReactorSystem.Bundle = ReactorSystem.defaultBundle
-) extends {
-  /** Protects the internal state of the reactor system.
-   */
-  private[reactors] val monitor = new Monitor
-} with Services {
+) extends Services {
 
   def system = this
+
+  /** Protects the internal state of the reactor system. */
+  private[reactors] lazy val monitor = new Monitor
 
   private[reactors] val globalTimer = new Timer(s"reactors-io.$name.global-timer", true)
 
@@ -62,7 +61,7 @@ class ReactorSystem(
     .asInstanceOf[DebugApi]
 
   /** Shuts down services. */
-  def shutdown() {
+  def shutdown(): Unit = {
     debugApi.shutdown()
     globalTimer.cancel()
     shutdownServices()
@@ -306,7 +305,7 @@ object ReactorSystem {
      *  @param name       the name under which to register the scheduler
      *  @param s          the scheduler object to register
      */
-    def registerScheduler(name: String, s: Scheduler) {
+    def registerScheduler(name: String, s: Scheduler): Unit = {
       if (schedulers contains name) sys.error(s"Scheduler $name already registered.")
       else schedulers(name) = s
     }

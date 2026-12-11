@@ -4,6 +4,7 @@ package services
 
 
 import java.io._
+import java.net.URI
 import java.net.URL
 import java.util.concurrent.ForkJoinPool
 import scala.concurrent._
@@ -26,7 +27,7 @@ extends Protocol.Service {
 
   def this(s: ReactorSystem) = this(s, url => url.openStream())
 
-  def shutdown() {
+  def shutdown(): Unit = {
     networkRequestForkJoinPool.shutdown()
   }
 
@@ -46,7 +47,7 @@ extends Protocol.Service {
     val connector = system.channels.daemon.open[Try[String]]
     Future {
       blocking {
-        val inputStream = resolver(new URL(url))
+        val inputStream = resolver(new URI(url).toURL())
         try {
           val sb = new StringBuilder
           val reader = new BufferedReader(new InputStreamReader(inputStream))

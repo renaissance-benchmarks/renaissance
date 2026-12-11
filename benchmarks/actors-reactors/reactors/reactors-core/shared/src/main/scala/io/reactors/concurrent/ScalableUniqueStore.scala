@@ -29,7 +29,7 @@ final class ScalableUniqueStore[T >: Null <: Identifiable with AnyRef](
   /** Atomically returns the values in this unique store.
    */
   def values: Iterable[(Long, String, T)] = {
-    for ((name, obj) <- byName.snapshot) yield (obj.uid, name, obj)
+    for ((name, obj) <- byName.snapshot()) yield (obj.uid, name, obj)
   }
 
   /** Proposes an unused name.

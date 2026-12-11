@@ -3,6 +3,7 @@ package io.reactors
 
 
 import io.reactors.common.freshId
+import io.reactors.common.concurrent.{Platform => ConcurrentPlatform}
 import io.reactors.concurrent._
 import java.util.concurrent._
 import java.util.concurrent.atomic.AtomicReference
@@ -27,7 +28,7 @@ object JvmScheduler {
     setName("reactors-io-scheduler-reanimator")
     setDaemon(true)
 
-    private def reanimate() {
+    private def reanimate(): Unit = {
       val it = pool.workers.elements()
       while (it.hasMoreElements) {
         val worker = it.nextElement()
@@ -42,7 +43,7 @@ object JvmScheduler {
     }
 
     @tailrec
-    override final def run() {
+    override final def run(): Unit = {
       try {
         reanimate()
       } catch {
@@ -65,19 +66,19 @@ object JvmScheduler {
 
     setName(s"reactors-io-scheduler-${getName}")
 
-    override def onStart() {
+    override def onStart(): Unit = {
       super.onStart()
-      reactorPool.workers.put(getId, this)
+      reactorPool.workers.put(ConcurrentPlatform.currentThreadId, this)
     }
 
-    override def onTermination(t: Throwable) {
-      reactorPool.workers.remove(getId)
+    override def onTermination(t: Throwable): Unit = {
+      reactorPool.workers.remove(ConcurrentPlatform.currentThreadId)
       super.onTermination(t)
     }
 
     // Optimized version - postpone task creation and try to take over.
     @tailrec
-    final def execute(frame: Frame) {
+    final def execute(frame: Frame): Unit = {
       val state = miniQueue.get
       if (state eq null) {
         if (!miniQueue.compareAndSet(state, frame)) execute(frame)
@@ -114,7 +115,7 @@ object JvmScheduler {
       } else null
     }
 
-    private def executeLater(frame: Frame) {
+    private def executeLater(frame: Frame): Unit = {
       if (frame != null) {
         val r = frame.schedulerState.asInstanceOf[Runnable]
         ForkJoinTask.adapt(r).fork()
@@ -128,11 +129,11 @@ object JvmScheduler {
       } else false
     }
 
-    def preschedule() {
+    def preschedule(): Unit = {
       if (state != POSTSCHEDULING) state = AWAKE
     }
 
-    def postschedule(system: ReactorSystem, t: Throwable) {
+    def postschedule(system: ReactorSystem, t: Throwable): Unit = {
       if (state == POSTSCHEDULING) return
       if (t != null) {
         state = ASLEEP
@@ -253,12 +254,15 @@ object JvmScheduler {
       new Scheduler.State.Default with Runnable {
         def run() = {
           try frame.executeBatch()
-          catch frame.reactorSystem.errorHandler
+          catch {
+            case t if frame.reactorSystem.errorHandler.isDefinedAt(t) =>
+              frame.reactorSystem.errorHandler(t)
+          }
         }
       }
     }
 
-    override def preschedule(system: ReactorSystem) {
+    override def preschedule(system: ReactorSystem): Unit = {
       Thread.currentThread match {
         case t: ReactorForkJoinWorkerThread =>
           t.preschedule()
@@ -267,7 +271,7 @@ object JvmScheduler {
       }
     }
 
-    override def postschedule(system: ReactorSystem, throwable: Throwable) {
+    override def postschedule(system: ReactorSystem, throwable: Throwable): Unit = {
       Thread.currentThread match {
         case t: ReactorForkJoinWorkerThread =>
           t.postschedule(system, throwable)
@@ -319,7 +323,7 @@ object JvmScheduler {
         if (!frame.hasTerminated) loop()
       }
 
-      def awake() {
+      def awake(): Unit = {
         frame.monitor.synchronized {
           frame.monitor.notify()
         }
@@ -374,14 +378,14 @@ object JvmScheduler {
         w
       }
 
-      override def initSchedule(frame: Frame) {
+      override def initSchedule(frame: Frame): Unit = {
         super.initSchedule(frame)
         val current: Reactor[_] = Reactor.selfAsOrNull
         if (current != null) throw new IllegalStateException(
           s"Cannot use piggyback scheduler from within a reactor $current.")
       }
 
-      override def schedule(frame: Frame) {
+      override def schedule(frame: Frame): Unit = {
         frame.schedulerState match {
           case w: Worker =>
             if (w.thread == null) {
@@ -418,13 +422,13 @@ object JvmScheduler {
 
     override def newState(frame: Frame) = new Timer.State
 
-    def schedule(frame: Frame) {
+    def schedule(frame: Frame): Unit = {
       val state = frame.schedulerState.asInstanceOf[Timer.State]
       if (state.task == null) state.synchronized {
         if (state.task == null) {
           state.task = new TimerTask {
             timerTask =>
-            def run() {
+            def run(): Unit = {
               try {
                 if (frame.hasTerminated) {
                   timerTask.cancel()
@@ -433,7 +437,10 @@ object JvmScheduler {
                   frame.executeBatch()
                   frame.activate(false)
                 }
-              } catch frame.reactorSystem.errorHandler
+              } catch {
+                case t if frame.reactorSystem.errorHandler.isDefinedAt(t) =>
+                  frame.reactorSystem.errorHandler(t)
+              }
             }
           }
           timer.schedule(state.task, period, period)
@@ -441,7 +448,7 @@ object JvmScheduler {
       }
     }
 
-    override def initSchedule(frame: Frame) {
+    override def initSchedule(frame: Frame): Unit = {
       super.initSchedule(frame)
       addFrame(frame)
     }

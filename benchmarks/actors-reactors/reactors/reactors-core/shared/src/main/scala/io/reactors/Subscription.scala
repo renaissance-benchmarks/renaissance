@@ -23,7 +23,7 @@ trait Subscription {
   /** Returns a new subscription that unsubscribes this, and then executes an action.
    */
   def andThen(action: =>Unit): Subscription = new Subscription {
-    def unsubscribe() {
+    def unsubscribe(): Unit = {
       self.unsubscribe()
       action
     }
@@ -32,7 +32,7 @@ trait Subscription {
   /** Returns a new subscription that unsubscribes this subscription, and then another.
    */
   def chain(other: Subscription): Subscription = new Subscription {
-    def unsubscribe() {
+    def unsubscribe(): Unit = {
       self.unsubscribe()
       other.unsubscribe()
     }
@@ -65,7 +65,7 @@ object Subscription {
    *  When unsubscribed, all the component subscriptions get unsubscribed.
    */
   class Composite(ss: Subscription*) extends Subscription {
-    def unsubscribe() {
+    def unsubscribe(): Unit = {
       for (s <- ss) s.unsubscribe()
     }
   }
@@ -74,7 +74,7 @@ object Subscription {
    */
   trait Proxy extends Subscription {
     def subscription: Subscription
-    def unsubscribe() {
+    def unsubscribe(): Unit = {
       subscription.unsubscribe()
     }
   }
@@ -87,7 +87,7 @@ object Subscription {
   class Collection extends Subscription {
     private var done = false
     private val set = mutable.Set[Subscription]()
-    def unsubscribe() {
+    def unsubscribe(): Unit = {
       done = true
       for (s <- set.toArray) s.unsubscribe()
     }
@@ -97,7 +97,7 @@ object Subscription {
         Subscription.empty
       } else {
         val ns = new Subscription {
-          override def unsubscribe() {
+          override def unsubscribe(): Unit = {
             s.unsubscribe()
             set -= this
           }
@@ -117,7 +117,7 @@ object Subscription {
   class Cell extends Subscription {
     private var done = false
     private var inner: Subscription = null
-    def unsubscribe() {
+    def unsubscribe(): Unit = {
       done = true
       if (inner != null) inner.unsubscribe()
     }
@@ -127,7 +127,7 @@ object Subscription {
         Subscription.empty
       } else {
         inner = new Subscription {
-          override def unsubscribe() {
+          override def unsubscribe(): Unit = {
             s.unsubscribe()
             inner = null
           }

@@ -98,7 +98,7 @@ trait Events[@spec(Int, Long, Double) T] {
    *  @return            a subcriptions for unsubscribing from reactions
    */
   def onEvent(observer: T => Unit): Subscription = {
-    onEventOrDone(observer)(() => {})
+    onEventOrDone(observer)(())
   }
 
   /** Registers callback for events that match the specified patterns.
@@ -132,10 +132,10 @@ trait Events[@spec(Int, Long, Double) T] {
       def react(event: T, hint: Any) = {
         if (observer.isDefinedAt(event)) observer(event)
       }
-      def except(t: Throwable) {
+      def except(t: Throwable): Unit = {
         throw UnhandledException(t)
       }
-      def unreact() {}
+      def unreact(): Unit = {}
     })
   }
 
@@ -169,12 +169,12 @@ trait Events[@spec(Int, Long, Double) T] {
    */
   def onExcept(pf: PartialFunction[Throwable, Unit]): Subscription = {
     onReaction(new Observer[T] {
-      def react(value: T, hint: Any) {}
-      def except(t: Throwable) {
+      def react(value: T, hint: Any): Unit = {}
+      def except(t: Throwable): Unit = {
         if (pf.isDefinedAt(t)) pf(t)
         else throw UnhandledException(t)
       }
-      def unreact() {}
+      def unreact(): Unit = {}
     })
   }
 
@@ -1248,11 +1248,11 @@ object Events {
       }
     }
     private def newSubscription(r: Observer[T]) = new Subscription {
-      def unsubscribe() {
+      def unsubscribe(): Unit = {
         removeReaction(r)
       }
     }
-    private def removeReaction(r: Observer[T]) {
+    private def removeReaction(r: Observer[T]): Unit = {
       demux match {
         case null =>
           // nothing to invalidate
@@ -1264,7 +1264,7 @@ object Events {
           wht.invalidateEntry(r)
       }
     }
-    protected[reactors] def reactAll(value: T, hint: Any) {
+    protected[reactors] def reactAll(value: T, hint: Any): Unit = {
       propagationDepth += 1
       try {
         demux match {
@@ -1283,7 +1283,7 @@ object Events {
         propagationDepth -= 1
       }
     }
-    protected[reactors] def exceptAll(t: Throwable) {
+    protected[reactors] def exceptAll(t: Throwable): Unit = {
       propagationDepth += 1
       try {
         demux match {
@@ -1302,7 +1302,7 @@ object Events {
         propagationDepth -= 1
       }
     }
-    protected[reactors] def unreactAll() {
+    protected[reactors] def unreactAll(): Unit = {
       propagationDepth += 1
       try {
         eventsUnreacted = true
@@ -1329,13 +1329,15 @@ object Events {
         case _ => true
       }
     }
-    private def checkBuffer(wb: FastBuffer[Observer[T]]) {
+    private def checkBuffer(wb: FastBuffer[Observer[T]]): Unit = {
       if (wb.size <= 1) {
         if (wb.size == 1) demux = new Ref(wb(0))
         else if (wb.size == 0) demux = null
       }
     }
-    private def bufferReactAll(wb: FastBuffer[Observer[T]], value: T, hint: Any) {
+    private def bufferReactAll(
+      wb: FastBuffer[Observer[T]], value: T, hint: Any
+    ): Unit = {
       val array = wb.array
       var until = wb.size
       var i = 0
@@ -1352,7 +1354,7 @@ object Events {
       }
       if (propagationDepth == 1) checkBuffer(wb)
     }
-    private def bufferExceptAll(wb: FastBuffer[Observer[T]], t: Throwable) {
+    private def bufferExceptAll(wb: FastBuffer[Observer[T]], t: Throwable): Unit = {
       val array = wb.array
       var until = wb.size
       var i = 0
@@ -1369,7 +1371,7 @@ object Events {
       }
       if (propagationDepth == 1) checkBuffer(wb)
     }
-    private def bufferUnreactAll(wb: FastBuffer[Observer[T]]) {
+    private def bufferUnreactAll(wb: FastBuffer[Observer[T]]): Unit = {
       val array = wb.array
       var until = wb.size
       var i = 0
@@ -1411,7 +1413,7 @@ object Events {
       }
       wb
     }
-    private def cleanHashTable(wht: FastHashTable[Observer[T]]) {
+    private def cleanHashTable(wht: FastHashTable[Observer[T]]): Unit = {
       val table = wht.table
       var i = 0
       while (i < table.length) {
@@ -1423,14 +1425,16 @@ object Events {
         i += 1
       }
     }
-    private def checkHashTable(wht: FastHashTable[Observer[T]]) {
+    private def checkHashTable(wht: FastHashTable[Observer[T]]): Unit = {
       if (wht.size < hashTableLowerBound) {
         val wb = toBuffer(wht)
         demux = wb
         checkBuffer(wb)
       }
     }
-    private def tableReactAll(wht: FastHashTable[Observer[T]], value: T, hint: Any) {
+    private def tableReactAll(
+      wht: FastHashTable[Observer[T]], value: T, hint: Any
+    ): Unit = {
       val table = wht.table
       var i = 0
       while (i < table.length) {
@@ -1446,7 +1450,7 @@ object Events {
         checkHashTable(wht)
       }
     }
-    private def tableExceptAll(wht: FastHashTable[Observer[T]], t: Throwable) {
+    private def tableExceptAll(wht: FastHashTable[Observer[T]], t: Throwable): Unit = {
       val table = wht.table
       var i = 0
       while (i < table.length) {
@@ -1462,7 +1466,7 @@ object Events {
         checkHashTable(wht)
       }
     }
-    private def tableUnreactAll(wht: FastHashTable[Observer[T]]) {
+    private def tableUnreactAll(wht: FastHashTable[Observer[T]]): Unit = {
       val table = wht.table
       var i = 0
       while (i < table.length) {
@@ -1581,7 +1585,7 @@ object Events {
    */
   def sync[@spec(Int, Long, Double) T](es: Events[T]*)(
     implicit a: Arrayable[T]
-  ): Events[Seq[T]] = new Events.SyncMany(es)
+  ): Events[scala.Seq[T]] = new Events.SyncMany(es)
 
   def single[@spec(Int, Long, Double) T](x: T): Events[T] = new Events.Single(x)
 
@@ -1697,10 +1701,10 @@ object Events {
     val pf: PartialFunction[Throwable, U],
     val evid: U <:< AnyRef
   ) extends Observer[T] {
-    def react(value: T, hint: Any) {
+    def react(value: T, hint: Any): Unit = {
       target.react(value, hint)
     }
-    def except(t: Throwable) {
+    def except(t: Throwable): Unit = {
       val isDefined = try {
         pf.isDefinedAt(t)
       } catch {
@@ -1720,7 +1724,7 @@ object Events {
         target.react(event, null)
       }
     }
-    def unreact() {
+    def unreact(): Unit = {
       target.unreact()
     }
   }
@@ -1757,28 +1761,28 @@ object Events {
   private[reactors] class IgnoreExceptionsObserver[@spec(Int, Long, Double) T](
     val target: Observer[T]
   ) extends Observer[T] {
-    def react(value: T, hint: Any) {
+    def react(value: T, hint: Any): Unit = {
       target.react(value, hint)
     }
-    def except(t: Throwable) {
+    def except(t: Throwable): Unit = {
     }
-    def unreact() {
+    def unreact(): Unit = {
       target.unreact()
     }
   }
 
   private[reactors] class SyncMany[@spec(Int, Long, Double) T](
     val es: Seq[Events[T]]
-  )(implicit val a: Arrayable[T]) extends Events[Seq[T]] {
+  )(implicit val a: Arrayable[T]) extends Events[scala.Seq[T]] {
     def newBuffers(self: SyncMany[T]): Seq[UnrolledRing[T]] =
       for (e <- es) yield new UnrolledRing[T]
     def newSyncManyObserver(
-      target: Observer[Seq[T]], r: UnrolledRing[T], rs: Array[UnrolledRing[T]],
-      subs: Subscription.Collection
+      target: Observer[scala.Seq[T]], r: UnrolledRing[T],
+      rs: Array[UnrolledRing[T]], subs: Subscription.Collection
     ) = {
       new SyncManyObserver(target, r, rs, subs, new Subscription.Cell)
     }
-    def onReaction(target: Observer[Seq[T]]): Subscription = {
+    def onReaction(target: Observer[scala.Seq[T]]): Subscription = {
       val subs = new Subscription.Collection
       val rs = newBuffers(this).toArray
       val obss = for (r <- rs) yield newSyncManyObserver(target, r, rs, subs)
@@ -1792,18 +1796,18 @@ object Events {
   }
 
   private[reactors] class SyncManyObserver[@spec(Int, Long, Double) T](
-    val target: Observer[Seq[T]],
+    val target: Observer[scala.Seq[T]],
     val buffer: UnrolledRing[T],
     val buffers: Array[UnrolledRing[T]],
     val allSubscriptions: Subscription.Collection,
     val subscription: Subscription.Cell
   ) extends Observer[T] {
     var done: Boolean = _
-    def init(self: SyncManyObserver[T]) {
+    def init(self: SyncManyObserver[T]): Unit = {
       done = false
     }
     init(this)
-    def checkReady(self: SyncManyObserver[T]) {
+    def checkReady(self: SyncManyObserver[T]): Unit = {
       var i = 0
       while (i < buffers.length) {
         if (buffers(i).isEmpty) return
@@ -1815,16 +1819,16 @@ object Events {
         batch += buffers(i).dequeue()
         i += 1
       }
-      target.react(batch, null)
+      target.react(batch.toSeq, null)
     }
-    def react(value: T, hint: Any) {
+    def react(value: T, hint: Any): Unit = {
       buffer.enqueue(value)
       checkReady(this)
     }
-    def except(t: Throwable) {
+    def except(t: Throwable): Unit = {
       target.except(t)
     }
-    def unreact() {
+    def unreact(): Unit = {
       if (!done) {
         done = true
         subscription.unsubscribe()
@@ -1854,7 +1858,7 @@ object Events {
     val op: (S, T) => S
   ) extends Observer[T] {
     def apply() = cached
-    def react(value: T, hint: Any) {
+    def react(value: T, hint: Any): Unit = {
       try {
         cached = op(cached, value)
       } catch {
@@ -1864,10 +1868,10 @@ object Events {
       }
       target.react(cached, hint)
     }
-    def except(t: Throwable) {
+    def except(t: Throwable): Unit = {
       target.except(t)
     }
-    def unreact() {
+    def unreact(): Unit = {
       target.unreact()
     }
   }
@@ -1893,7 +1897,7 @@ object Events {
     val op: (S, T) => S
   ) extends Observer[T] {
     def apply() = cached
-    def react(value: T, hint: Any) {
+    def react(value: T, hint: Any): Unit = {
       try {
         cached = op(cached, value)
       } catch {
@@ -1902,10 +1906,10 @@ object Events {
           return
       }
     }
-    def except(t: Throwable) {
+    def except(t: Throwable): Unit = {
       target.except(t)
     }
-    def unreact() {
+    def unreact(): Unit = {
       target.react(cached, null)
       target.unreact()
     }
@@ -1920,7 +1924,7 @@ object Events {
     private var rawSubscription: Subscription = _
     private var done = false
     def subscription = rawSubscription
-    def init(dummy: T) {
+    def init(dummy: T): Unit = {
       pushSource = new PushSource[T]
       rawSubscription = self.onReaction(this)
     }
@@ -1939,7 +1943,7 @@ object Events {
       else throw new NoSuchElementException
     }
     def isEmpty = !full
-    def react(x: T, hint: Any) {
+    def react(x: T, hint: Any): Unit = {
       cached = x
       if (!full) full = true
       pushSource.reactAll(x, hint)
@@ -1958,14 +1962,14 @@ object Events {
     var selfSubscription: Subscription = null
     var subscriptions: Subscription.Collection = _
     var pushSource: PushSource[T] = _
-    def init(dummy: Events[T]) {
+    def init(dummy: Events[T]): Unit = {
       pushSource = new PushSource[T]
       subscriptions = new Subscription.Collection
     }
     init(self)
     def apply() = cached
     def isEmpty = false
-    def unsubscribe() {}
+    def unsubscribe(): Unit = {}
     override def onReaction(target: Observer[T]): Subscription = {
       val obs = new ToColdSignalObserver(target, this)
       val sub = pushSource.onReaction(obs)
@@ -1977,7 +1981,7 @@ object Events {
         savedsub.andThen(checkUnsubscribe())
       } else Subscription.empty
     }
-    def checkUnsubscribe() {
+    def checkUnsubscribe(): Unit = {
       if (subscriptions.isEmpty && selfSubscription != null) {
         selfSubscription.unsubscribe()
         selfSubscription = null
@@ -2003,7 +2007,7 @@ object Events {
       target.react(x, hint)
     }
     def except(t: Throwable) = target.except(t)
-    def unreact() {
+    def unreact(): Unit = {
       done = true
       signal.checkUnsubscribe()
       target.unreact()
@@ -2015,7 +2019,7 @@ object Events {
   ) extends Observer[T] {
     def react(value: T, hint: Any) = cell := value
     def except(t: Throwable) = cell.except(t)
-    def unreact() {}
+    def unreact(): Unit = {}
   }
 
   private[reactors] class ToIVar[@spec(Int, Long, Double) T](
@@ -2048,19 +2052,19 @@ object Events {
     val target: Observer[Int]
   ) extends Observer[T] {
     private var cnt: Int = _
-    def init(dummy: Observer[T]) {
+    def init(dummy: Observer[T]): Unit = {
       cnt = 0
     }
     init(this)
     def apply() = cnt
-    def react(value: T, hint: Any) {
+    def react(value: T, hint: Any): Unit = {
       cnt += 1
       target.react(cnt, hint)
     }
-    def except(t: Throwable) {
+    def except(t: Throwable): Unit = {
       target.except(t)
     }
-    def unreact() {
+    def unreact(): Unit = {
       target.unreact()
     }
   }
@@ -2079,16 +2083,16 @@ object Events {
     val target: Observer[T],
     var last: T
   ) extends Observer[T] {
-    def react(value: T, hint: Any) {
+    def react(value: T, hint: Any): Unit = {
       if (value != last) {
         last = value
         target.react(value, hint)
       }
     }
-    def except(t: Throwable) {
+    def except(t: Throwable): Unit = {
       target.except(t)
     }
-    def unreact() {
+    def unreact(): Unit = {
       target.unreact()
     }
   }
@@ -2127,10 +2131,10 @@ object Events {
       live = false
       target.unreact()
     }
-    def react(value: T, hint: Any) {
+    def react(value: T, hint: Any): Unit = {
       if (started) target.react(value, hint)
     }
-    def except(t: Throwable) {
+    def except(t: Throwable): Unit = {
       target.except(t)
     }
     def unreact() = tryUnreact()
@@ -2141,13 +2145,13 @@ object Events {
     @spec(Int, Long, Double) S
   ](val afterObserver: AfterObserver[T, S]) extends Observer[S] {
     var subscription = Subscription.empty
-    def react(value: S, hint: Any) {
+    def react(value: S, hint: Any): Unit = {
       if (!afterObserver.started) {
         afterObserver.started = true
         subscription.unsubscribe()
       }
     }
-    def except(t: Throwable) {
+    def except(t: Throwable): Unit = {
       if (!afterObserver.started) afterObserver.target.except(t)
     }
     def unreact() = if (!afterObserver.started) afterObserver.tryUnreact()
@@ -2188,10 +2192,10 @@ object Events {
       subscription.unsubscribe()
       target.unreact()
     }
-    def react(value: T, hint: Any) {
+    def react(value: T, hint: Any): Unit = {
       if (live) target.react(value, hint)
     }
-    def except(t: Throwable) {
+    def except(t: Throwable): Unit = {
       if (live) target.except(t)
     }
     def unreact() = tryUnreact()
@@ -2202,7 +2206,7 @@ object Events {
     @spec(Int, Long, Double) S
   ](val untilObserver: UntilObserver[T, S]) extends Observer[S] {
     def react(value: S, hint: Any) = untilObserver.tryUnreact()
-    def except(t: Throwable) {
+    def except(t: Throwable): Unit = {
       if (untilObserver.live) untilObserver.target.except(t)
     }
     def unreact() = {}
@@ -2298,7 +2302,7 @@ object Events {
   ) extends Observer[T] {
     private var seen: Boolean = _
     var subscription = Subscription.empty
-    def init(dummy: Observer[T]) {
+    def init(dummy: Observer[T]): Unit = {
       seen = false
     }
     init(this)
@@ -2332,7 +2336,7 @@ object Events {
     private var last: T =_
     private var seen: Boolean = _
     var subscription = Subscription.empty
-    def init(dummy: Observer[T]) {
+    def init(dummy: Observer[T]): Unit = {
       seen = false
     }
     init(this)
@@ -2397,10 +2401,10 @@ object Events {
       }
       if (ok) target.react(pf(value), hint)
     }
-    def except(t: Throwable) {
+    def except(t: Throwable): Unit = {
       target.except(t)
     }
-    def unreact() {
+    def unreact(): Unit = {
       target.unreact()
     }
   }
@@ -2423,7 +2427,7 @@ object Events {
     val target: Observer[S],
     val f: T => S
   ) extends Observer[T] {
-    def react(value: T, hint: Any) {
+    def react(value: T, hint: Any): Unit = {
       val x = try {
         f(value)
       } catch {
@@ -2433,10 +2437,10 @@ object Events {
       }
       target.react(x, hint)
     }
-    def except(t: Throwable) {
+    def except(t: Throwable): Unit = {
       target.except(t)
     }
-    def unreact() {
+    def unreact(): Unit = {
       target.unreact()
     }
   }
@@ -2454,7 +2458,7 @@ object Events {
     val f: T => K
   ) extends Observer[T] {
     val groups = mutable.Map[K, Events.Emitter[T]]()
-    def react(value: T, hint: Any) {
+    def react(value: T, hint: Any): Unit = {
       val k = try {
         f(value)
       } catch {
@@ -2469,10 +2473,10 @@ object Events {
       }
       groups(k).react(value, hint)
     }
-    def except(t: Throwable) {
+    def except(t: Throwable): Unit = {
       target.except(t)
     }
-    def unreact() {
+    def unreact(): Unit = {
       target.unreact()
       for ((k, events) <- groups) events.unreact()
     }
@@ -2493,15 +2497,15 @@ object Events {
     val s: Spec[T]
   ) extends Observer[T] {
     private var queue = new Conc.Queue[T]()
-    def react(value: T, hint: Any) {
+    def react(value: T, hint: Any): Unit = {
       queue = queue.enqueue(value)
       if (queue.size > sz) queue = queue.dequeue()
       target.react(queue, hint)
     }
-    def except(t: Throwable) {
+    def except(t: Throwable): Unit = {
       target.except(t)
     }
-    def unreact() {
+    def unreact(): Unit = {
       target.unreact()
     }
   }
@@ -2519,17 +2523,17 @@ object Events {
     val sz: Int
   ) extends Observer[T] {
     var currentBatch = mutable.ArrayBuffer[T]()
-    def react(value: T, hint: Any) {
+    def react(value: T, hint: Any): Unit = {
       currentBatch += value
       if (currentBatch.size == sz) {
         target.react(currentBatch, null)
         currentBatch = mutable.ArrayBuffer[T]()
       }
     }
-    def except(t: Throwable) {
+    def except(t: Throwable): Unit = {
       target.except(t)
     }
-    def unreact() {
+    def unreact(): Unit = {
       if (currentBatch.size > 0) {
         target.react(currentBatch, null)
         currentBatch = mutable.ArrayBuffer[T]()
@@ -2556,7 +2560,7 @@ object Events {
   ) extends Observer[T] {
     private var closed: Boolean = _
     var subscription = Subscription.empty
-    def init(dummy: Observer[T]) {
+    def init(dummy: Observer[T]): Unit = {
       closed = false
     }
     init(this)
@@ -2594,7 +2598,7 @@ object Events {
   ) extends Observer[T] {
     private var closed: Boolean = _
     var subscription = Subscription.empty
-    def init(dummy: Observer[T]) {
+    def init(dummy: Observer[T]): Unit = {
       closed = false
     }
     init(this)
@@ -2628,7 +2632,7 @@ object Events {
     val p: T => Boolean
   ) extends Observer[T] {
     private var started: Boolean = _
-    def init(dummy: Observer[T]) {
+    def init(dummy: Observer[T]): Unit = {
       started = false
     }
     init(this)
@@ -2703,7 +2707,7 @@ object Events {
   ) extends Observer[T] {
     private[reactors] var currentSubscription: Subscription = _
     private[reactors] var terminated = false
-    def init(e: T <:< Events[S]) {
+    def init(e: T <:< Events[S]): Unit = {
       currentSubscription = Subscription.empty
     }
     init(evidence)
@@ -2738,7 +2742,7 @@ object Events {
       target.react(value, hint)
     }
     def except(t: Throwable) = target.except(t)
-    def unreact() {
+    def unreact(): Unit = {
       muxObserver.currentSubscription = Subscription.empty
       muxObserver.checkUnreact()
     }
@@ -2763,7 +2767,7 @@ object Events {
     var subscription = Subscription.empty
     def react(value: T, hint: Any) = {}
     def except(t: Throwable) = target.except(t)
-    def unreact() {
+    def unreact(): Unit = {
       target.react((), null)
       target.unreact()
       subscription.unsubscribe()
@@ -2813,7 +2817,7 @@ object Events {
   ) extends Observer[T] {
     def react(value: T, hint: Any) = target.react(value, hint)
     def except(t: Throwable) = target.except(t)
-    def unload(dummy: Observer[T]) {
+    def unload(dummy: Observer[T]): Unit = {
       while (thatObserver.buffer.nonEmpty) {
         target.react(thatObserver.buffer.dequeue(), null)
       }
@@ -2895,7 +2899,7 @@ object Events {
   ](
     val target: Observer[R], val state: SyncState[T, S, R], val f: (T, S) => R
   ) extends Observer[T] {
-    def react(tvalue: T, hint: Any) {
+    def react(tvalue: T, hint: Any): Unit = {
       if (state.sbuffer.isEmpty) state.tbuffer.enqueue(tvalue)
       else {
         val svalue = state.sbuffer.dequeue()
@@ -2920,7 +2924,7 @@ object Events {
   ](
     val target: Observer[R], val state: SyncState[T, S, R], f: (T, S) => R
   ) extends Observer[S] {
-    def react(svalue: S, hint: Any) {
+    def react(svalue: S, hint: Any): Unit = {
       if (state.tbuffer.isEmpty) state.sbuffer.enqueue(svalue)
       else {
         val tvalue = state.tbuffer.dequeue()
@@ -2998,7 +3002,7 @@ object Events {
     private[reactors] var terminated: Boolean = _
     private[reactors] var outerSubscription: Subscription.Cell = _
     private[reactors] var allSubscriptions: Subscription.Collection = _
-    def init(e: T <:< Events[S]) {
+    def init(e: T <:< Events[S]): Unit = {
       terminated = false
       outerSubscription = new Subscription.Cell
       allSubscriptions = new Subscription.Collection
@@ -3037,13 +3041,13 @@ object Events {
     val unionObserver: PostfixUnionObserver[T, S]
   ) extends Observer[S] {
     var subscription: Subscription.Cell = _
-    def init(self: PostfixUnionNestedObserver[T, S]) {
+    def init(self: PostfixUnionNestedObserver[T, S]): Unit = {
       subscription = new Subscription.Cell
     }
     init(this)
     def react(value: S, hint: Any) = target.react(value, hint)
     def except(t: Throwable) = target.except(t)
-    def unreact() {
+    def unreact(): Unit = {
       subscription.unsubscribe()
       unionObserver.checkUnreact()
     }
@@ -3071,7 +3075,7 @@ object Events {
     private[reactors] var subscription: Subscription = _
     private[reactors] var subscriptions: Subscription.Collection = _
     private[reactors] var queue: UnrolledRing[PostfixConcatNestedObserver[T, S]] = _
-    def init(obs: Observer[S]) {
+    def init(obs: Observer[S]): Unit = {
       terminated = false
       subscriptions = new Subscription.Collection
       queue = new UnrolledRing[PostfixConcatNestedObserver[T, S]]
@@ -3158,7 +3162,7 @@ object Events {
     private[reactors] val nestedSubs = new Subscription.Collection
     def newNestedPostfixFirstObserver =
       new NestedPostfixFirstObserver(target, this)
-    def react(x: T, hint: Any) {
+    def react(x: T, hint: Any): Unit = {
       if (first != null) return
       val events = try {
         evidence(x)
@@ -3178,7 +3182,7 @@ object Events {
       nestedObserver.subscription = nestedSubs.addAndGet(sub)
     }
     def except(t: Throwable) = target.except(t)
-    def unreact() {
+    def unreact(): Unit = {
       if (!done) {
         done = true
         if (nestedSubs.isEmpty) target.unreact()
@@ -3203,7 +3207,7 @@ object Events {
       if (postfixObserver.first eq this) target.react(x, hint)
     }
     def except(t: Throwable) = target.except(t)
-    def unreact() {
+    def unreact(): Unit = {
       this.subscription.unsubscribe()
       if (postfixObserver.done) {
         if (postfixObserver.first eq null) {
@@ -3231,7 +3235,7 @@ object Events {
   ) extends Observer[T] {
     private[reactors] val random = new Random
     def react(x: T, hint: Any) =
-      if (random.nextDouble < probability) target.react(x, hint)
+      if (random.nextDouble() < probability) target.react(x, hint)
     def except(t: Throwable) = target.except(t)
     def unreact() = target.unreact()
   }

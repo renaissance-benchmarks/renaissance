@@ -44,7 +44,7 @@ class NetTest extends AnyFunSuite with Matchers with BeforeAndAfterAll {
     assert(res.future.value.get == Failure(testError), s"got ${res.future.value}")
   }
 
-  override def afterAll() {
+  override def afterAll(): Unit = {
     system.shutdown()
   }
 

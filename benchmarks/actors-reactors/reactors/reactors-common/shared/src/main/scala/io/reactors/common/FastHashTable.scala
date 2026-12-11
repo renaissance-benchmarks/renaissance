@@ -78,12 +78,12 @@ class FastHashTable[M >: Null <: AnyRef] {
     removeEntryAt(h, mux)
   }
 
-  def invalidateEntry(mux: M) {
+  def invalidateEntry(mux: M): Unit = {
     val w = findEntryImpl(mux)
     if (w != null) w.clear()
   }
 
-  private def growTable() {
+  private def growTable(): Unit = {
     val oldtable = table
     table = new Array[Ref[M]](table.length * 2)
     size = 0
@@ -97,5 +97,6 @@ class FastHashTable[M >: Null <: AnyRef] {
   }
 
   override def toString =
-    getClass.getSimpleName + table.filter(_ != null).map(_.get).mkString("(", ", ", ")")
+    getClass.getSimpleName +
+    table.iterator.filter(_ != null).map(_.get).mkString("(", ", ", ")")
 }

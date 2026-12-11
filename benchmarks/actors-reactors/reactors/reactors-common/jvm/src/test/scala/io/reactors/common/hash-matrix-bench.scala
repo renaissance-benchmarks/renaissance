@@ -11,10 +11,10 @@ import org.scalameter.execution.invocation._
 
 class HashMatrixAllocationBench extends Bench.Forked[Long] {
   override def defaultConfig: Context = Context(
-    exec.minWarmupRuns -> 2,
-    exec.maxWarmupRuns -> 5,
-    exec.independentSamples -> 1,
-    verbose -> false
+    exec.minWarmupRuns := 2,
+    exec.maxWarmupRuns := 5,
+    exec.independentSamples := 1,
+    verbose := false
   )
 
   def measurer: Measurer[Long] = {
@@ -44,7 +44,7 @@ class HashMatrixAllocationBench extends Bench.Forked[Long] {
   }
 
   measure method "HashMatrix" config (
-    reports.validation.predicate -> { (n: Any) => n == 0 }
+    reports.validation.predicate := { (n: Any) => n == 0 }
   ) in {
     using(matrices) in { case (sz, hash) =>
       for (x <- 0 until sz / 64; y <- 0 until sz / 64) {

@@ -13,16 +13,15 @@ import scala.concurrent.duration._
 
 class BaselineBench extends JBench.OfflineReport {
   override def defaultConfig = Context(
-    exec.minWarmupRuns -> 80,
-    exec.maxWarmupRuns -> 120,
-    exec.benchRuns -> 36,
-    exec.independentSamples -> 1,
-    verbose -> true
+    exec.minWarmupRuns := 80,
+    exec.maxWarmupRuns := 120,
+    exec.benchRuns := 36,
+    exec.independentSamples := 1,
+    verbose := true
   )
 
   override def reporter = Reporter.Composite(
     new RegressionReporter(tester, historian),
-    new MongoDbReporter[Double],
     new HtmlReporter(true)
   )
 

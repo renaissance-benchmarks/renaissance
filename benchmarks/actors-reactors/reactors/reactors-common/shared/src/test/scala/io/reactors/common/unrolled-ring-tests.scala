@@ -53,7 +53,7 @@ class UnrolledRingSpec extends AnyFlatSpec with Matchers {
     import scala.collection._
     val ring = new UnrolledRing[String]
     val elems = for (x <- 0 until 1024) yield x.toString
-    val input = elems.to[mutable.Queue]
+    val input = elems.to(mutable.Queue)
     val plan = Seq(
       4, -2, 4, -2, 8, -4, 16, -16, 64, -8, 64, -128, 32, -32, 64, -64, 512, -256, 128,
       -256, 64, -192, 32, -16, 32, -48)
@@ -62,7 +62,7 @@ class UnrolledRingSpec extends AnyFlatSpec with Matchers {
     var count = 0
     for (n <- plan) {
       count += n
-      if (n > 0) for (_ <- 0 until n) ring.enqueue(input.dequeue)
+      if (n > 0) for (_ <- 0 until n) ring.enqueue(input.dequeue())
       else for (_ <- 0 until -n) buffer += ring.dequeue()
     }
     count should equal (0)

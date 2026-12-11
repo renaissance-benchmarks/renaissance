@@ -22,11 +22,11 @@ class ConcBuffer[@specialized(Int, Long, Float, Double) T: ClassTag](
     this
   }
 
-  private def pack() {
+  private def pack(): Unit = {
     conc = ConcRope.append(conc, new Conc.Chunk(chunk, lastSize, k))
   }
 
-  private def expand() {
+  private def expand(): Unit = {
     pack()
     chunk = new Array(k)
     lastSize = 0

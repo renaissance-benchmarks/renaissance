@@ -13,10 +13,10 @@ import org.scalameter.execution.invocation._
 
 class QuadMatrixAllocationBench extends JBench.Forked[Long] {
   override def defaultConfig: Context = Context(
-    exec.minWarmupRuns -> 2,
-    exec.maxWarmupRuns -> 5,
-    exec.independentSamples -> 1,
-    verbose -> false
+    exec.minWarmupRuns := 2,
+    exec.maxWarmupRuns := 5,
+    exec.independentSamples := 1,
+    verbose := false
   )
 
   def measurer: Measurer[Long] = {
@@ -55,14 +55,14 @@ class QuadMatrixAllocationBench extends JBench.Forked[Long] {
   }
 
   val fullPoolCtx = Context(
-    reports.validation.predicate -> { (n: Any) => n == 0 }
+    reports.validation.predicate := { (n: Any) => n == 0 }
   )
 
   @gen("fullMatrices")
   @benchmark("QuadMatrix.full-pool")
   @curve("Matrix")
   @ctx("fullPoolCtx")
-  def fullPool(t: (Int, QuadMatrix[String])) {
+  def fullPool(t: (Int, QuadMatrix[String])): Unit = {
     val (sz, quad) = t
     for (x <- 0 until sz; y <- 0 until sz) {
       quad(x, y) = ""
@@ -70,14 +70,14 @@ class QuadMatrixAllocationBench extends JBench.Forked[Long] {
   }
 
   val emptyPoolCtx = Context(
-    reports.validation.predicate -> { (n: Any) => n == 15 }
+    reports.validation.predicate := { (n: Any) => n == 15 }
   )
 
   @gen("matrices")
   @benchmark("QuadMatrix.empty-pool")
   @curve("Matrix")
   @ctx("emptyPoolCtx")
-  def emptyPool(t: (Int, QuadMatrix[String])) {
+  def emptyPool(t: (Int, QuadMatrix[String])): Unit = {
     val (sz, quad) = t
     for (x <- 0 until sz / 2; y <- 0 until sz / 2) {
       quad.remove(x, y)

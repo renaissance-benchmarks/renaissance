@@ -20,16 +20,15 @@ import scala.util.Failure
 
 class FibonacciBench extends JBench.OfflineReport {
   override def defaultConfig = Context(
-    exec.minWarmupRuns -> 20,
-    exec.maxWarmupRuns -> 40,
-    exec.benchRuns -> 48,
-    exec.independentSamples -> 4,
-    verbose -> true
+    exec.minWarmupRuns := 20,
+    exec.maxWarmupRuns := 40,
+    exec.benchRuns := 48,
+    exec.independentSamples := 4,
+    verbose := true
   )
 
   override def reporter = Reporter.Composite(
     new RegressionReporter(tester, historian),
-    new MongoDbReporter[Double],
     new HtmlReporter(true)
   )
 
@@ -77,11 +76,11 @@ class FibonacciBench extends JBench.OfflineReport {
 
   var actorSystem: ActorSystem = _
 
-  def akkaSetup() {
+  def akkaSetup(): Unit = {
     actorSystem = ActorSystem("actor-bench")
   }
 
-  def akkaTeardown() {
+  def akkaTeardown(): Unit = {
     actorSystem.terminate()
   }
 
@@ -94,7 +93,7 @@ class FibonacciBench extends JBench.OfflineReport {
     val done = Promise[Int]()
 
     actorSystem.actorOf(
-      Props.create(classOf[FibonacciRootActor], done, new Integer(sz)))
+      Props.create(classOf[FibonacciRootActor], done, Integer.valueOf(sz)))
 
     Await.ready(done.future, 10.seconds)
   }
@@ -102,8 +101,8 @@ class FibonacciBench extends JBench.OfflineReport {
 
 
 class FibonacciRootActor(done: Promise[Int], n: Int) extends Actor {
-  override def preStart() {
-    context.actorOf(Props.create(classOf[FibonacciActor], self, new Integer(n)))
+  override def preStart(): Unit = {
+    context.actorOf(Props.create(classOf[FibonacciActor], self, Integer.valueOf(n)))
   }
   def receive = {
     case x: Integer => done.success(x)
@@ -114,13 +113,13 @@ class FibonacciRootActor(done: Promise[Int], n: Int) extends Actor {
 class FibonacciActor(parent: ActorRef, n: Int) extends Actor {
   var sum = 0
   var recv = 0
-  override def preStart() {
+  override def preStart(): Unit = {
     if (n < 2) {
       parent ! 1
       context.stop(self)
     } else {
-      context.actorOf(Props.create(classOf[FibonacciActor], self, new Integer(n - 1)))
-      context.actorOf(Props.create(classOf[FibonacciActor], self, new Integer(n - 2)))
+      context.actorOf(Props.create(classOf[FibonacciActor], self, Integer.valueOf(n - 1)))
+      context.actorOf(Props.create(classOf[FibonacciActor], self, Integer.valueOf(n - 2)))
     }
   }
   def receive = {

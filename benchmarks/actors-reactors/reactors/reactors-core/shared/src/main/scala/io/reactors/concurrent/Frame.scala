@@ -125,7 +125,7 @@ final class Frame(
 
   /** Atomically schedules the frame for execution, unless already scheduled.
    */
-  def activate(scheduleEvenIfActive: Boolean) {
+  def activate(scheduleEvenIfActive: Boolean): Unit = {
     var mustSchedule = false
     monitor.synchronized {
       if (!active || scheduleEvenIfActive) {
@@ -136,7 +136,7 @@ final class Frame(
     if (mustSchedule) scheduler.schedule(this)
   }
 
-  def enqueueEvent[@spec(Int, Long, Double) T](conn: Connector[T], x: T) {
+  def enqueueEvent[@spec(Int, Long, Double) T](conn: Connector[T], x: T): Unit = {
     // 1. Add the event to the event queue.
     val size = conn.queue.enqueue(x)
 
@@ -156,13 +156,13 @@ final class Frame(
   }
 
   @tailrec
-  private def assertIsolated() {
+  private def assertIsolated(): Unit = {
     val count = activeCount.get
     if (count != 0) assert(false, s"Not isolated, count was: " + count)
     else if (!activeCount.compareAndSet(0, 1)) assertIsolated()
   }
 
-  def executeBatch() {
+  def executeBatch(): Unit = {
     scheduler.preschedule(reactorSystem)
 
     // This method cannot be executed inside another reactor.
@@ -204,7 +204,7 @@ final class Frame(
     }
   }
 
-  private def isolateAndProcessBatch() {
+  private def isolateAndProcessBatch(): Unit = {
     try {
       Reactor.currentFrame = this
       processBatch()
@@ -224,7 +224,7 @@ final class Frame(
     }
   }
 
-  private def checkFresh() {
+  private def checkFresh(): Unit = {
     var runCtor = false
     monitor.synchronized {
       if (lifecycleState == Frame.Fresh) {
@@ -311,7 +311,7 @@ final class Frame(
   //   spindown = math.max(schedulerConfig.spindownMin, spindown)
   // }
 
-  private def processEvents() {
+  private def processEvents(): Unit = {
     schedulerState.onBatchStart(this)
 
     // Precondition: there is at least one pending event.
@@ -451,7 +451,7 @@ final class Frame(
     num / den
   }
 
-  private def checkTerminated(forcedTermination: Boolean) {
+  private def checkTerminated(forcedTermination: Boolean): Unit = {
     var emitTerminated = false
     monitor.synchronized {
       if (lifecycleState == Frame.Running) {
@@ -487,7 +487,7 @@ final class Frame(
     }
   }
 
-  private def processBatch() {
+  private def processBatch(): Unit = {
     checkFresh()
     try {
       sysEmitter.react(ReactorScheduled)

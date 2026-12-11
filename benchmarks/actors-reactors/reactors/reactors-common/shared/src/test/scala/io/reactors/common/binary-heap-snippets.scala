@@ -9,7 +9,7 @@ import org.scalatest.matchers.should.Matchers
 
 trait BinaryHeapSnippets extends Matchers {
 
-  def testEnqueueDequeue(size: Int) {
+  def testEnqueueDequeue(size: Int): Unit = {
     val heap = new BinaryHeap[Int]
 
     for (x <- 0 until size) {
@@ -24,7 +24,7 @@ trait BinaryHeapSnippets extends Matchers {
     heap.isEmpty should equal (true)
   }
 
-  def testTraverseElements(size: Int) {
+  def testTraverseElements(size: Int): Unit = {
     import scala.collection._
     val heap = new BinaryHeap[Int]
     val check = mutable.Set[Int]()
@@ -35,7 +35,7 @@ trait BinaryHeapSnippets extends Matchers {
     check should equal ((0 until size).toSet)
   }
 
-  def testSort(size: Int) {
+  def testSort(size: Int): Unit = {
     val shuffled = scala.util.Random.shuffle((0 until 1500).toList)
     val heap = new BinaryHeap[Int]
 

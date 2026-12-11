@@ -20,16 +20,15 @@ import scala.util.Failure
 
 class ForkJoinCreationBench extends JBench.OfflineReport {
   override def defaultConfig = Context(
-    exec.minWarmupRuns -> 80,
-    exec.maxWarmupRuns -> 120,
-    exec.benchRuns -> 72,
-    exec.independentSamples -> 8,
-    verbose -> true
+    exec.minWarmupRuns := 80,
+    exec.maxWarmupRuns := 120,
+    exec.benchRuns := 72,
+    exec.independentSamples := 8,
+    verbose := true
   )
 
   override def reporter = Reporter.Composite(
     new RegressionReporter(tester, historian),
-    new MongoDbReporter[Double],
     new HtmlReporter(true)
   )
 
@@ -66,11 +65,11 @@ class ForkJoinCreationBench extends JBench.OfflineReport {
 
   var actorSystem: ActorSystem = _
 
-  def akkaSetup() {
+  def akkaSetup(): Unit = {
     actorSystem = ActorSystem("actor-bench")
   }
 
-  def akkaTeardown() {
+  def akkaTeardown(): Unit = {
     actorSystem.terminate()
   }
 

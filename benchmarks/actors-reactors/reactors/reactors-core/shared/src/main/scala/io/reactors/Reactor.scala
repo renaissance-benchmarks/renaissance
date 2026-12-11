@@ -76,7 +76,7 @@ trait Reactor[@spec(Int, Long, Double) T] extends Platform.Reflectable {
 
   /* start workaround for a handful of specialization bugs */
 
-  private def init(dummy: Reactor[T]) {
+  private def init(dummy: Reactor[T]): Unit = {
     frame = Reactor.currentFrame match {
       case null => illegal()
       case f => f.asInstanceOf[Frame]
@@ -130,7 +130,7 @@ object Reactor {
     override def initialValue = null
   }
 
-  private[reactors] def onContextSwitch() {
+  private[reactors] def onContextSwitch(): Unit = {
     Thread.currentThread match {
       case t: ReactorThread =>
         if (t.dataBuffer != null) {

@@ -46,7 +46,7 @@ class Remote(val system: ReactorSystem) extends Protocol.Service {
     resolve(channelUrl)
   }
 
-  def shutdown() {
+  def shutdown(): Unit = {
     for ((schema, transport) <- transports) transport.shutdown()
   }
 }

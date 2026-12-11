@@ -37,43 +37,43 @@ public class Events<T> {
   }
 
   public <S> Events<S> map(Function<T, S> f) {
-    return new Events(self.map(Util.toScalaFunction(f)));
+    return new Events<>(self.map(Util.toScalaFunction(f)));
   }
 
   public <S> Events<S> scanPast(S zero, BiFunction<S, T, S> f) {
-    return new Events(self.scanPast(zero, Util.toScalaFunction(f)));
+    return new Events<>(self.scanPast(zero, Util.toScalaFunction(f)));
   }
 
   public Events<T> filter(Predicate<T> p) {
-    return new Events(self.filter(Util.toScalaFunction(p)));
+    return new Events<>(self.filter(Util.toScalaFunction(p)));
   }
 
   public Events<T> take(int n) {
-    return new Events(self.take(n));
+    return new Events<>(self.take(n));
   }
 
   public Events<T> drop(int n) {
-    return new Events(self.drop(n));
+    return new Events<>(self.drop(n));
   }
 
   public Events<T> union(Events<T> that) {
-    return new Events(self.union(that.self));
+    return new Events<>(self.union(that.self));
   }
 
   public static <T> Events<T> toMux(Events<Events<T>> e) {
-    return new Events(io.reactors.Events$.MODULE$.mux(e.map(n -> n.self).self));
+    return new Events<>(io.reactors.Events$.MODULE$.mux(e.map(n -> n.self).self));
   }
 
   public static <T> Events<T> toUnion(Events<Events<T>> e) {
-    return new Events(io.reactors.Events$.MODULE$.union(e.map(n -> n.self).self));
+    return new Events<>(io.reactors.Events$.MODULE$.union(e.map(n -> n.self).self));
   }
 
   public static <T> Events<T> never() {
-    return new Events(io.reactors.Events$.MODULE$.never());
+    return new Events<>(io.reactors.Events$.MODULE$.never());
   }
 
   public static <T> Events.Emitter<T> emitter() {
-    return new Events.Emitter(new io.reactors.Events.Emitter<T>());
+    return new Events.Emitter<>(new io.reactors.Events.Emitter<T>());
   }
 
   public static class Emitter<T> extends Events<T> {
