@@ -1798,7 +1798,7 @@ object ConcUtils {
     def on = true
   }
 
-  def bufferedLog(proxy: Log) = new Log {
+  class BufferedLog(proxy: Log) extends Log {
     val buffer = collection.mutable.Buffer[String]()
     def apply(x: AnyRef) = buffer += x.toString
     def on = true
@@ -1808,5 +1808,7 @@ object ConcUtils {
       clear()
     }
   }
+
+  def bufferedLog(proxy: Log): BufferedLog = new BufferedLog(proxy)
 
 }

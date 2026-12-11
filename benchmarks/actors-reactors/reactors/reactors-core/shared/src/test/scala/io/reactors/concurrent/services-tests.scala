@@ -28,7 +28,8 @@ with Matchers with BeforeAndAfterAll {
 
   val system = ReactorSystem.default("TestSystem")
 
-  implicit override def executionContext = ExecutionContext.Implicits.global
+  implicit override def executionContext =
+    io.reactors.common.concurrent.Platform.globalExecutionContext
 
   test("periodic timer should fire 3 times") {
     val done = Promise[Boolean]()
@@ -100,7 +101,8 @@ class CustomServiceTest extends AsyncFunSuite
 with Matchers with BeforeAndAfterAll with AsyncTimeLimitedTests {
   val system = ReactorSystem.default("TestSystem")
 
-  implicit override def executionContext = ExecutionContext.Implicits.global
+  implicit override def executionContext =
+    io.reactors.common.concurrent.Platform.globalExecutionContext
 
   def timeLimit = 10.seconds
 
@@ -142,7 +144,8 @@ with Matchers with BeforeAndAfterAll with AsyncTimeLimitedTests {
 
   def timeLimit = 10.seconds
 
-  implicit override def executionContext = ExecutionContext.Implicits.global
+  implicit override def executionContext =
+    io.reactors.common.concurrent.Platform.globalExecutionContext
 
   test("existing channel should be awaited") {
     val done = Promise[Boolean]()

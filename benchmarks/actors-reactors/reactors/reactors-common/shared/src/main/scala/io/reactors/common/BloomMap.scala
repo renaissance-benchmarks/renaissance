@@ -188,7 +188,11 @@ class BloomMap[K >: Null <: AnyRef: Arrayable, @specialized(Int, Long) V: Arraya
       while (pos < 4) {
         val curr = keytable(pos)
         if (curr eq key) {
-          return valtable(pos)
+          val previousValue = valtable(pos)
+          keytable(pos) = null
+          valtable(pos) = rawNil
+          rawSize -= 1
+          return previousValue
         }
         pos += 1
       }

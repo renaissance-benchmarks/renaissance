@@ -3,6 +3,7 @@ package io.reactors
 
 
 import io.reactors.common.freshId
+import io.reactors.common.concurrent.{Platform => ConcurrentPlatform}
 import io.reactors.concurrent._
 import java.util.concurrent._
 import java.util.concurrent.atomic.AtomicReference
@@ -67,11 +68,11 @@ object JvmScheduler {
 
     override def onStart() {
       super.onStart()
-      reactorPool.workers.put(getId, this)
+      reactorPool.workers.put(ConcurrentPlatform.currentThreadId, this)
     }
 
     override def onTermination(t: Throwable) {
-      reactorPool.workers.remove(getId)
+      reactorPool.workers.remove(ConcurrentPlatform.currentThreadId)
       super.onTermination(t)
     }
 

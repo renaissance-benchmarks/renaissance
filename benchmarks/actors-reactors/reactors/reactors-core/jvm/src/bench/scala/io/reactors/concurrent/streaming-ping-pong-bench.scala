@@ -89,9 +89,9 @@ class StreamingPingPongBench extends JBench.OfflineReport {
   def akkaPingPong(sz: Int) = {
     val done = Promise[Boolean]()
     val pong = actorSystem.actorOf(
-      Props.create(classOf[StreamingPingPongBench.Pong], new Integer(sz)))
+      Props.create(classOf[StreamingPingPongBench.Pong], Integer.valueOf(sz)))
     val ping = actorSystem.actorOf(
-      Props.create(classOf[StreamingPingPongBench.Ping], pong, new Integer(sz), done))
+      Props.create(classOf[StreamingPingPongBench.Ping], pong, Integer.valueOf(sz), done))
 
     assert(Await.result(done.future, 10.seconds))
   }

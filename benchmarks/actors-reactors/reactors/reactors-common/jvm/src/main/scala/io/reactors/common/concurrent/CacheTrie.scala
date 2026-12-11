@@ -1302,7 +1302,7 @@ class CacheTrie[K <: AnyRef, V <: AnyRef](
     var histogram = 0L
     val sampleSize = 128
     val sampleType = 2
-    var seed = Thread.currentThread.getId + System.identityHashCode(this)
+    var seed = Platform.currentThreadId + System.identityHashCode(this)
     val levelOffset = 4
     (sampleType: @switch) match {
       case 0 =>
@@ -1726,15 +1726,15 @@ object CacheTrie {
   }
   private val ENodeWideOffset = {
     val field = classOf[ENode].getDeclaredField("wide")
-    Platform.unsafe.objectFieldOffset(field)
+    Platform.objectFieldOffset(field)
   }
   private val SNodeFrozenOffset = {
     val field = classOf[SNode[_, _]].getDeclaredField("txn")
-    Platform.unsafe.objectFieldOffset(field)
+    Platform.objectFieldOffset(field)
   }
   private val CacheTrieRawCacheOffset = {
     val field = classOf[CacheTrie[_, _]].getDeclaredField("rawCache")
-    Platform.unsafe.objectFieldOffset(field)
+    Platform.objectFieldOffset(field)
   }
   private val availableProcessors = Runtime.getRuntime.availableProcessors()
 
@@ -1809,7 +1809,7 @@ object CacheTrie {
     val missCounts = new Array[Int](availableProcessors * math.min(16, level))
 
     private def pos: Int = {
-      val id = Thread.currentThread.getId
+      val id = Platform.currentThreadId
       val pos = (id ^ (id >>> 16)).toInt & (missCounts.length - 1)
       pos
     }

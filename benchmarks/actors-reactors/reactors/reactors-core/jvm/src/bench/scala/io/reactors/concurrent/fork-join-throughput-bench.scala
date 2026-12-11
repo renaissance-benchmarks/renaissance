@@ -95,7 +95,7 @@ class ForkJoinThroughputBench extends JBench.OfflineReport {
 
     val workers = (for (i <- 0 until ForkJoinThroughputBench.K) yield {
       actorSystem.actorOf(
-        Props.create(classOf[ForkJoinThroughputActor], new Integer(sz), done(i)))
+        Props.create(classOf[ForkJoinThroughputActor], Integer.valueOf(sz), done(i)))
     }).toArray
 
     var j = 0

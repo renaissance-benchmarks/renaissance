@@ -7,7 +7,7 @@ import java.util.concurrent.ConcurrentSkipListMap
 import org.scalameter.api._
 import org.scalameter.execution.LocalExecutor
 import org.scalameter.japi.JBench
-import org.scalatest.FunSuite
+import org.scalatest.funsuite.AnyFunSuite
 import scala.collection.concurrent.TrieMap
 import scala.util.Random
 
@@ -475,7 +475,7 @@ class CacheTrieBenches extends JBench.OfflineReport {
 }
 
 
-class BirthdaySimulations extends FunSuite {
+class BirthdaySimulations extends AnyFunSuite {
   test("run birthday simulations") {
     birthday(4, 1)
     birthday(16, 1)

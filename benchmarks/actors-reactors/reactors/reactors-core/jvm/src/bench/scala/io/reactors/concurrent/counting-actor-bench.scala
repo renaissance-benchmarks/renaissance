@@ -92,7 +92,7 @@ class CountingActorBench extends JBench.OfflineReport {
     val counting = actorSystem.actorOf(
       Props.create(classOf[CountingActor], done))
     val producer = actorSystem.actorOf(
-      Props.create(classOf[ProducerActor], counting, new Integer(sz)))
+      Props.create(classOf[ProducerActor], counting, Integer.valueOf(sz)))
     assert(Await.result(done.future, 10.seconds) == sz)
   }
 }

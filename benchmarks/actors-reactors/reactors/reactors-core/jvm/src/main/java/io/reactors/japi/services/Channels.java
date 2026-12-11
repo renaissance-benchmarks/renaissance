@@ -19,7 +19,8 @@ public class Channels extends ChannelBuilder implements Service {
   }
 
   public <T> Events<Channel<T>> await(String reactorName, String channelName) {
-    return new Events<>(rawChannels.await(reactorName, channelName))
-      .map(c -> new Channel(c));
+    return new Events<io.reactors.Channel<T>>(
+      rawChannels.await(reactorName, channelName)
+    ).map(Channel::new);
   }
 }

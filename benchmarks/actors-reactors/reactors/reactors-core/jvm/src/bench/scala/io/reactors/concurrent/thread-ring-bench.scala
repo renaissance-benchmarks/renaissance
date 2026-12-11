@@ -85,7 +85,7 @@ class ThreadRingBench extends JBench.OfflineReport {
     val ring = new Array[ActorRef](ThreadRingBench.RING_SIZE)
     for (i <- 0 until ring.length) {
       ring(i) = actorSystem.actorOf(
-        Props.create(classOf[RingActor], new Integer(sz), new Integer(i), ring, done)) 
+        Props.create(classOf[RingActor], Integer.valueOf(sz), Integer.valueOf(i), ring, done)) 
     }
     ring(0) ! 7
     assert(Await.result(done.future, 10.seconds))

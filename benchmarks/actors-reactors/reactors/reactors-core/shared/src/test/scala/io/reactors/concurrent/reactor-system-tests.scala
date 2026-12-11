@@ -12,7 +12,6 @@ import org.scalatest.concurrent.AsyncTimeLimitedTests
 import scala.annotation.unchecked
 import scala.collection._
 import scala.concurrent.Await
-import scala.concurrent.ExecutionContext
 import scala.concurrent.Future
 import scala.concurrent.Promise
 import scala.concurrent.duration._
@@ -207,7 +206,8 @@ class ReactorSystemTest extends AsyncFunSuite
 with Matchers with AsyncTimeLimitedTests {
   def timeLimit = 10.seconds
 
-  implicit override def executionContext = ExecutionContext.Implicits.global
+  implicit override def executionContext =
+    io.reactors.common.concurrent.Platform.globalExecutionContext
 
   test("system should return without throwing") {
     val system = ReactorSystem.default("test")

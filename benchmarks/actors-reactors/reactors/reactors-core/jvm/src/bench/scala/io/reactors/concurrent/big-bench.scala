@@ -109,7 +109,7 @@ class BigBench extends JBench.OfflineReport {
       Props.create(classOf[BigBenchSinkActor], workers, done))
     for (i <- 0 until BigBench.N) {
       workers(i) = actorSystem.actorOf(
-        Props.create(classOf[BigBenchActor], workers, sink, new Integer(sz)))
+        Props.create(classOf[BigBenchActor], workers, sink, Integer.valueOf(sz)))
     }
     for (i <- 0 until BigBench.N) workers(i) ! Start()
 
