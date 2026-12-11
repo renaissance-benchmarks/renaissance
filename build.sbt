@@ -65,7 +65,6 @@ ThisBuild / patchedJavaRelease := None
 // Compilation settings
 //
 val javaRelease = "11"
-val scalaVersion212 = "2.12.20"
 val scalaVersion213 = "2.13.15"
 val scalaVersion3 = "3.3.4"
 
@@ -82,12 +81,6 @@ lazy val commonSettingsNoScala = Seq(
   autoScalaLibrary := false,
   // Override default Scala version to use Scala 3 harness.
   scalaVersion := scalaVersion3
-)
-
-lazy val commonSettingsScala212 = Seq(
-  scalaVersion := scalaVersion212,
-  // Scala 2.12 can only emit valid Java 8 classes.
-  scalacOptions ++= Seq(s"-release:$javaRelease")
 )
 
 lazy val commonSettingsScala213 = Seq(
@@ -232,19 +225,6 @@ lazy val renaissanceHarness213 = (project in file("renaissance-harness"))
     commonSettingsScala213,
     renaissanceHarnessCommonSettings,
     scalacOptions := Seq("-release:9")
-  )
-  .dependsOn(renaissanceCore % "provided")
-
-lazy val renaissanceHarness212 = (project in file("renaissance-harness"))
-  .settings(
-    name := "renaissance-harness_2.12",
-    commonSettingsScala212,
-    renaissanceHarnessCommonSettings,
-    scalacOptions := Seq("-release:9"),
-    libraryDependencies ++= Seq(
-      // Needed to compile Scala 2.13 collections with Scala 2.12.
-      "org.scala-lang.modules" %% "scala-collection-compat" % scalaCollectionCompatVersion
-    )
   )
   .dependsOn(renaissanceCore % "provided")
 
@@ -733,7 +713,7 @@ val renaissanceBenchmarks: Seq[Project] = Seq(
  * 'clean' task on the [[renaissance]] (root) project would break the build.
  */
 val aggregateProjects =
-  renaissanceBenchmarks :+ renaissanceHarness3 :+ renaissanceHarness213 :+ renaissanceHarness212
+  renaissanceBenchmarks :+ renaissanceHarness3 :+ renaissanceHarness213
 
 /**
  * The [[renaissanceModules]] collection contains projects that represent
