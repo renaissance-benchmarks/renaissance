@@ -3,6 +3,8 @@ package fol
 
 import Trees._
 
+import core.NameScope
+import core.NameScope.Implicits.global
 import core.Trees._
 
 object Trees {
@@ -21,11 +23,13 @@ object Trees {
       case _ => None
     }
   }
-  def freshConstant(prefix: String, sort: Sort): FunctionApplication =
-    FunctionApplication(freshFunctionSymbol(prefix, List(), sort), List())
+
+  def freshConstant(prefix: String, sort: Sort)(implicit scope: NameScope): FunctionApplication =
+    FunctionApplication(freshFunctionSymbol(prefix, List(), sort)(scope), List())
+
   def freshConstant(prefix: FunctionApplication, sort: Sort): FunctionApplication = {
     require(prefix.terms == List())
-    freshConstant(prefix.fSymbol.name, prefix.sort)
+    freshConstant(prefix.fSymbol.name, prefix.sort)(prefix.fSymbol.scope)
   }
 
 
@@ -43,11 +47,13 @@ object Trees {
       case _ => None
     }
   }
-  def freshPropositionalVariable(prefix: String): PredicateApplication =
-    PredicateApplication(freshPredicateSymbol(prefix, List()), List())
+
+  def freshPropositionalVariable(prefix: String)(implicit scope: NameScope): PredicateApplication =
+    PredicateApplication(freshPredicateSymbol(prefix, List())(scope), List())
+
   def freshPropositionalVariable(prefix: PredicateApplication): PredicateApplication = {
     require(prefix.terms == List())
-    freshPropositionalVariable(prefix.symbol.name)
+    freshPropositionalVariable(prefix.symbol.name)(prefix.symbol.scope)
   }
 
   object EqualsSymbol {

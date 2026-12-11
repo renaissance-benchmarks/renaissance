@@ -603,11 +603,11 @@ lazy val scalaDottyBenchmarks = (project in file("benchmarks/scala-dotty"))
 lazy val scalaSatBenchmarks = (project in file("benchmarks/scala-sat"))
   .settings(
     name := "scala-sat",
-    commonSettingsScala213
+    commonSettingsScala3,
+    libraryDependencies += "org.scalatest" %% "scalatest" % "3.2.20" % Test
   )
   .dependsOn(
     renaissanceCore % "provided",
-    RootProject(uri("benchmarks/scala-sat/scala-smtlib")),
     RootProject(uri("benchmarks/scala-sat/cafesat"))
   )
 

@@ -221,7 +221,7 @@ The following is the complete list of benchmarks, separated into groups.
   \
   Default repetitions: 30; BSD3 license, MIT distribution; Supported Java: 1.8 and later
 
-- `scala-doku` - Solves Sudoku Puzzles using Scala collections.
+- `scala-doku` - Solves Sudoku Puzzles using CafeSAT solver.
   \
   Default repetitions: 20; MIT license, MIT distribution; Supported Java: 1.8 and later
 
