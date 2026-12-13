@@ -209,6 +209,10 @@ jobs:
         shell: bash
         run: git config --global --add safe.directory $GITHUB_WORKSPACE
 
+      - name: Install unzip on Windows
+        if: ${{ matrix.os == 'windows' }}
+        run: choco install unzip -y
+
       - name: Setup correct Java version
         uses: actions/setup-java@v6
         with:
