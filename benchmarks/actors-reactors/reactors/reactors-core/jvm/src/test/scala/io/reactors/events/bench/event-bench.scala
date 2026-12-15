@@ -12,10 +12,10 @@ import org.scalameter.picklers.noPickler._
 
 class EventBoxingBench extends JBench.Forked[Long] {
   override def defaultConfig: Context = Context(
-    exec.minWarmupRuns -> 2,
-    exec.maxWarmupRuns -> 5,
-    exec.independentSamples -> 1,
-    verbose -> false
+    exec.minWarmupRuns := 2,
+    exec.maxWarmupRuns := 5,
+    exec.independentSamples := 1,
+    verbose := false
   )
 
   def measurer: Measurer[Long] =
@@ -33,15 +33,15 @@ class EventBoxingBench extends JBench.Forked[Long] {
   val numEvents = Gen.single("numEvents")(10000)
 
   val zeroBoxingContext = Context(
-    reports.validation.predicate -> { (n: Any) => n == 0 }
+    reports.validation.predicate := { (n: Any) => n == 0 }
   )
 
   val signalBoxingContext = Context(
-    reports.validation.predicate -> { (n: Any) => n == 4 }
+    reports.validation.predicate := { (n: Any) => n == 4 }
   )
 
   val combinatorsBoxingContext = Context(
-    reports.validation.predicate -> { (n: Any) => n == 29 }
+    reports.validation.predicate := { (n: Any) => n == 29 }
   )
 
   @gen("numEvents")

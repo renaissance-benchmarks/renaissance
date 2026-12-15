@@ -20,7 +20,7 @@ class UnrolledBuffer[@specialized(Int, Long, Double) T](
 
   def end_=(n: Node[T]) = rawEnd = n
 
-  def init(self: UnrolledBuffer[T]) {
+  def init(self: UnrolledBuffer[T]): Unit = {
     start = new Node[T](this, arrayable.newRawArray(INITIAL_NODE_LENGTH))
     end = start
   }
@@ -29,7 +29,7 @@ class UnrolledBuffer[@specialized(Int, Long, Double) T](
 
   def isEmpty = !nonEmpty
 
-  @tailrec private def advance() {
+  @tailrec private def advance(): Unit = {
     if (start.startIndex >= start.endIndex) {
       if (start.next != null) {
         val old = start
@@ -67,7 +67,7 @@ class UnrolledBuffer[@specialized(Int, Long, Double) T](
     this
   }
 
-  def foreach(f: T => Unit) {
+  def foreach(f: T => Unit): Unit = {
     var node = start
     while (node != null) {
       var i = node.startIndex
@@ -83,7 +83,7 @@ class UnrolledBuffer[@specialized(Int, Long, Double) T](
 
   def newNode: Node[T] = new Node[T](this, arrayable.newRawArray(INITIAL_NODE_LENGTH))
 
-  def clear() {
+  def clear(): Unit = {
     start = newNode
     end = start
   }
@@ -106,7 +106,7 @@ object UnrolledBuffer {
 
     def next_=(n: Node[T]) = rawNext = n
 
-    def +=(elem: T) {
+    def +=(elem: T): Unit = {
       if (endIndex < array.length) {
         array(endIndex) = elem
         endIndex += 1

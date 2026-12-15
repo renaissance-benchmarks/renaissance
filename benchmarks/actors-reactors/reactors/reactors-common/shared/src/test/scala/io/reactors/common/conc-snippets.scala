@@ -147,7 +147,7 @@ trait ConcSnippets {
     checks.forall(_ == true)
   }
 
-  def compare(sample: Int, xs: Conc[Int], ys: Seq[Int]) {
+  def compare(sample: Int, xs: Conc[Int], ys: Seq[Int]): Unit = {
     val xsb = mutable.Buffer[Int]()
     for (x <- xs) xsb += x
     println("----------")

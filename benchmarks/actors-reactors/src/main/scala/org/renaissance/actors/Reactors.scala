@@ -155,7 +155,7 @@ private object BigBench {
       var left = sz
       val responses = system.channels.open[String]
       val ping = Ping(responses.channel)
-      def doPing() {
+      def doPing(): Unit = {
         workers(random.nextInt(workers.length)) ! ping
       }
       responses.events.on {

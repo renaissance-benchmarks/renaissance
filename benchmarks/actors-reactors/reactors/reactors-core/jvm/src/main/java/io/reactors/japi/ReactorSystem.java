@@ -22,7 +22,7 @@ public class ReactorSystem extends Services {
   public <T> Channel<T> spawn(Proto<T> proto) {
     io.reactors.Arrayable<T> a = Util.arrayable();
     io.reactors.Channel<T> ch = self.spawn(proto.getOriginal(), a);
-    return new Channel(ch);
+    return new Channel<>(ch);
   }
 
   public Bundle bundle() {

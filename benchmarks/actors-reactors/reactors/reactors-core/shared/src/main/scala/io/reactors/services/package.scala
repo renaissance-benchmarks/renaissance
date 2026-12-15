@@ -24,7 +24,7 @@ class Debugger(val system: ReactorSystem) extends Protocol.Service {
     val log = (x: Any) => system.debugApi.log(Services.loggingTag() + x)
   }
 
-  def shutdown() {}
+  def shutdown(): Unit = {}
 }
 
 
@@ -33,7 +33,7 @@ class Debugger(val system: ReactorSystem) extends Protocol.Service {
 class Log(val system: ReactorSystem) extends Protocol.Service {
   val apply = (x: Any) => System.out.println(Services.loggingTag() + x.toString)
 
-  def shutdown() {}
+  def shutdown(): Unit = {}
 }
 
 
@@ -75,7 +75,7 @@ class Names(val system: ReactorSystem) extends Protocol.Service {
     system.spawn(p)
   }
 
-  def shutdown() {
+  def shutdown(): Unit = {
   }
 }
 
@@ -85,7 +85,7 @@ class Names(val system: ReactorSystem) extends Protocol.Service {
 class Clock(val system: ReactorSystem) extends Protocol.Service {
   private val timer = new Timer(s"reactors-io.${system.name}.timer-service", true)
 
-  def shutdown() {
+  def shutdown(): Unit = {
     timer.cancel()
   }
 
@@ -103,14 +103,14 @@ class Clock(val system: ReactorSystem) extends Protocol.Service {
     val connector = system.channels.daemon.open[Long]
     val task = new TimerTask {
       var i = 0L
-      def run() {
+      def run(): Unit = {
         i += 1
         connector.channel ! i
       }
     }
     timer.schedule(task, d.toMillis, d.toMillis)
     val sub = new Subscription {
-      def unsubscribe() {
+      def unsubscribe(): Unit = {
         task.cancel()
         connector.seal()
       }
@@ -131,7 +131,7 @@ class Clock(val system: ReactorSystem) extends Protocol.Service {
   def timeout(d: Duration): IVar[Unit] = {
     val connector = system.channels.daemon.open[Unit]
     val task = new TimerTask {
-      def run() {
+      def run(): Unit = {
         connector.channel ! (())
       }
     }
@@ -191,7 +191,7 @@ extends ChannelBuilder(
 ) with Protocol.Service {
   private val tagMap = new IndexMap[Channels.Tag, ChannelBuilder]
 
-  def shutdown() {
+  def shutdown(): Unit = {
   }
 
   private[reactors] def getConnector[T](
@@ -285,7 +285,7 @@ extends ChannelBuilder(
     val ivar = conn.events.toIVar
     ivar.on(conn.seal())
 
-    @tailrec def retry() {
+    @tailrec def retry(): Unit = {
       val info = system.frames.forName(reactorName)
       if (info == null) {
         val ninfo = Frame.Info(null, immutable.Map(channelName -> List(conn.channel)))

@@ -32,6 +32,6 @@ public abstract class Observer<T> {
       Util.toScalaFunction(onEvent),
       Util.toScalaFunction(onExcept),
       Util.toScalaFunction(onUnreact));
-    return new Observer(self) {};
+    return new Observer<T>(self) {};
   }
 }

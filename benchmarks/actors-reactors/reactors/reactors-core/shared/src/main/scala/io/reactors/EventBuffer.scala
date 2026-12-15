@@ -23,7 +23,7 @@ extends Events.Push[T] with Events[T] with Subscription.Proxy {
   private[reactors] var availabilityCell: RCell[Boolean] = _
   private[reactors] var rawSubscription: Subscription = _
 
-  private[reactors] def init(self: EventBuffer[T]) {
+  private[reactors] def init(self: EventBuffer[T]): Unit = {
     buffer = new UnrolledRing[T]
     availabilityCell = new RCell[Boolean](false)
     rawSubscription = Subscription.empty

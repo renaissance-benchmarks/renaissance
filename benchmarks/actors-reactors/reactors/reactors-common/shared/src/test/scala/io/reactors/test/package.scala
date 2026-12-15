@@ -138,16 +138,16 @@ package object test {
               writer.print("q")
               writer.flush()
             },
-            out => Source.fromInputStream(out).getLines.foreach(println),
-            err => Source.fromInputStream(err).getLines.foreach(println))
+            out => Source.fromInputStream(out).getLines().foreach(println),
+            err => Source.fromInputStream(err).getLines().foreach(println))
           (readyToKill, Process(ffmpegCmd, cwd).run(io))
         }
         try {
-          assert(xvfb.exitValue == 0)
+          assert(xvfb.exitValue() == 0)
         } finally {
           ffmpeg.foreach { case (readyToKill, proc) =>
             readyToKill.success(true)
-            assert(proc.exitValue == 0)
+            assert(proc.exitValue() == 0)
           }
         }
       } else println("Skipping UI test in Travis!")

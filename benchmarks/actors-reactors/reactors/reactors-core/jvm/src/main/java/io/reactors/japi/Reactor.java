@@ -15,7 +15,12 @@ public abstract class Reactor<T> {
   public Reactor() {
     frame = io.reactors.Reactor$.MODULE$.currentFrame();
     system = ReactorSystem.from(frame.reactorSystem());
-    defaultConnector = new Connector(frame.defaultConnector());
+
+    // The Scala side only has Connector[_].
+    @SuppressWarnings("unchecked")
+    io.reactors.Connector<T> frameDefaultConnector =
+      (io.reactors.Connector<T>) frame.defaultConnector();
+    defaultConnector = new Connector<>(frameDefaultConnector);
   }
 
   public ReactorSystem system() {
@@ -31,7 +36,7 @@ public abstract class Reactor<T> {
   }
 
   public Events<SysEvent> sysEvents() {
-    return new Events(frame.reactor().sysEvents());
+    return new Events<>(frame.reactor().sysEvents());
   }
 
   private static class AnonymousReactor<T> extends Reactor<T> {
@@ -40,6 +45,9 @@ public abstract class Reactor<T> {
     }
   }
 
+  // A class literal cannot have type arguments, so this call is unchecked
+  // however it is written.
+  @SuppressWarnings("unchecked")
   public static <T> Proto<T> apply(Consumer<Reactor<T>> c) {
     return Proto.create(AnonymousReactor.class, c);
   }

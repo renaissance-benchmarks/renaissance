@@ -12,36 +12,36 @@ import io.reactors.concurrent.Frame
 class ZeroDebugApi(val system: ReactorSystem) extends DebugApi {
   def isEnabled = false
 
-  def eventSent[@spec(Int, Long, Double) T](c: Channel[T], x: T) {
+  def eventSent[@spec(Int, Long, Double) T](c: Channel[T], x: T): Unit = {
   }
 
-  def eventDelivered[@spec(Int, Long, Double) T](c: Channel[T], x: T) {
+  def eventDelivered[@spec(Int, Long, Double) T](c: Channel[T], x: T): Unit = {
   }
 
-  def reactorStarted(f: Frame) {
+  def reactorStarted(f: Frame): Unit = {
   }
 
-  def reactorScheduled(r: Reactor[_]) {
+  def reactorScheduled(r: Reactor[_]): Unit = {
   }
 
-  def reactorPreempted(r: Reactor[_]) {
+  def reactorPreempted(r: Reactor[_]): Unit = {
   }
 
-  def reactorDied(r: Reactor[_]) {
+  def reactorDied(r: Reactor[_]): Unit = {
   }
 
-  def reactorTerminated(r: Reactor[_]) {
+  def reactorTerminated(r: Reactor[_]): Unit = {
   }
 
-  def connectorOpened[T](c: Connector[T]) {
+  def connectorOpened[T](c: Connector[T]): Unit = {
   }
 
-  def connectorSealed[T](c: Connector[T]) {
+  def connectorSealed[T](c: Connector[T]): Unit = {
   }
 
-  def log(x: Any){
+  def log(x: Any): Unit ={
   }
 
-  def shutdown() {
+  def shutdown(): Unit = {
   }
 }

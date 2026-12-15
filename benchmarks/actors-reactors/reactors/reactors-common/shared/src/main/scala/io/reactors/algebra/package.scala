@@ -72,35 +72,36 @@ package object algebra {
 
   object structure {
   
-    implicit val intPlus = new Abelian[Int] {
+    implicit val intPlus: Abelian[Int] = new Abelian[Int] {
       val zero = 0
       val operator = (x: Int, y: Int) => x + y
       val inverse = (x: Int, y: Int) => x - y
     }
-  
-    implicit val longPlus = new Abelian[Long] {
+
+    implicit val longPlus: Abelian[Long] = new Abelian[Long] {
       val zero = 0L
       val operator = (x: Long, y: Long) => x + y
       val inverse = (x: Long, y: Long) => x - y
     }
-  
-    implicit val doublePlus = new Abelian[Double] {
+
+    implicit val doublePlus: Abelian[Double] = new Abelian[Double] {
       val zero = 0.0
       val operator = (x: Double, y: Double) => x + y
       val inverse = (x: Double, y: Double) => x - y
     }
 
-    implicit val stringConcat = new Monoid[String] {
+    implicit val stringConcat: Monoid[String] = new Monoid[String] {
       val zero = ""
       val operator = (x: String, y: String) => x + y
     }
 
-    implicit def seqConcat[T] = new Monoid[Seq[T]] {
+    implicit def seqConcat[T]: Monoid[Seq[T]] = new Monoid[Seq[T]] {
       val zero = Seq()
       val operator = (x: Seq[T], y: Seq[T]) => x ++ y
     }
-  
-    implicit def setUnion[T] = new Monoid[collection.Set[T]] {
+
+    implicit def setUnion[T]: Monoid[scala.collection.Set[T]] =
+      new Monoid[collection.Set[T]] {
       val zero = collection.Set[T]()
       val operator = (x: collection.Set[T], y: collection.Set[T]) => x union y
     }

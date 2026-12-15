@@ -26,7 +26,7 @@ class HashMatrix[@specialized(Int, Long, Double) T](
   private[reactors] var blockPool: Pool[HashMatrix.Block[T]] = _
   val nil = arrayable.nil
 
-  private def init(self: HashMatrix[T]) {
+  private def init(self: HashMatrix[T]): Unit = {
     blockPool = new FixedSizePool(
       poolSize,
       () => new HashMatrix.Block(arrayable.newArray(32 * 32)),
@@ -160,7 +160,7 @@ class HashMatrix[@specialized(Int, Long, Double) T](
     return nil
   }
 
-  protected def increaseSize() {
+  protected def increaseSize(): Unit = {
     val nblocks = new Array[HashMatrix.Block[T]](blocks.size * 2)
     var i = 0
     var count = 0
@@ -180,7 +180,7 @@ class HashMatrix[@specialized(Int, Long, Double) T](
     blocks = nblocks
   }
 
-  protected def clearSpecialized(self: HashMatrix[T]) {
+  protected def clearSpecialized(self: HashMatrix[T]): Unit = {
     blocks = new Array[HashMatrix.Block[T]](initialSize)
     numBlocks = 0
   }
@@ -217,7 +217,7 @@ class HashMatrix[@specialized(Int, Long, Double) T](
       "Array with length " + a.length + ", needed: " + minLength)
     val width = gxu - gxf
 
-    def copyConst(mxbf: Int, mybf: Int, mxbu: Int, mybu: Int, v: T) {
+    def copyConst(mxbf: Int, mybf: Int, mxbu: Int, mybu: Int, v: T): Unit = {
       if (mxbf < mxbu && mybf < mybu) {
         var lyc = mybf % 32
         val lyu = lyc + mybu - mybf
@@ -239,7 +239,7 @@ class HashMatrix[@specialized(Int, Long, Double) T](
       }
     }
 
-    def copyArray(mxbf: Int, mybf: Int, mxbu: Int, mybu: Int, src: Array[T]) {
+    def copyArray(mxbf: Int, mybf: Int, mxbu: Int, mybu: Int, src: Array[T]): Unit = {
       if (mxbf < mxbu && mybf < mybu) {
         var lyc = mybf % 32
         val lyu = lyc + mybu - mybf
@@ -299,7 +299,7 @@ class HashMatrix[@specialized(Int, Long, Double) T](
     val minLength = math.max(0, gxu - gxf) * math.max(0, gyu - gyf)
     val width = gxu - gxf
 
-    def foreachConst(mxbf: Int, mybf: Int, mxbu: Int, mybu: Int, v: T) {
+    def foreachConst(mxbf: Int, mybf: Int, mxbu: Int, mybu: Int, v: T): Unit = {
       if (mxbf < mxbu && mybf < mybu) {
         var lyc = mybf % 32
         val lyu = lyc + mybu - mybf
@@ -321,7 +321,9 @@ class HashMatrix[@specialized(Int, Long, Double) T](
       }
     }
 
-    def foreachArray(mxbf: Int, mybf: Int, mxbu: Int, mybu: Int, src: Array[T]) {
+    def foreachArray(
+      mxbf: Int, mybf: Int, mxbu: Int, mybu: Int, src: Array[T]
+    ): Unit = {
       if (mxbf < mxbu && mybf < mybu) {
         var lyc = mybf % 32
         val lyu = lyc + mybu - mybf

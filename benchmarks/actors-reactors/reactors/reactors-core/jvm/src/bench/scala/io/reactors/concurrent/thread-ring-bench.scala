@@ -20,16 +20,15 @@ import scala.util.Failure
 
 class ThreadRingBench extends JBench.OfflineReport {
   override def defaultConfig = Context(
-    exec.minWarmupRuns -> 80,
-    exec.maxWarmupRuns -> 120,
-    exec.benchRuns -> 72,
-    exec.independentSamples -> 8,
-    verbose -> true
+    exec.minWarmupRuns := 80,
+    exec.maxWarmupRuns := 120,
+    exec.benchRuns := 72,
+    exec.independentSamples := 8,
+    verbose := true
   )
 
   override def reporter = Reporter.Composite(
     new RegressionReporter(tester, historian),
-    new MongoDbReporter[Double],
     new HtmlReporter(true)
   )
 
@@ -67,11 +66,11 @@ class ThreadRingBench extends JBench.OfflineReport {
 
   var actorSystem: ActorSystem = _
 
-  def akkaThreadRingSetup() {
+  def akkaThreadRingSetup(): Unit = {
     actorSystem = ActorSystem("actor-bench")
   }
 
-  def akkaThreadRingTeardown() {
+  def akkaThreadRingTeardown(): Unit = {
     actorSystem.terminate()
   }
 
@@ -85,7 +84,7 @@ class ThreadRingBench extends JBench.OfflineReport {
     val ring = new Array[ActorRef](ThreadRingBench.RING_SIZE)
     for (i <- 0 until ring.length) {
       ring(i) = actorSystem.actorOf(
-        Props.create(classOf[RingActor], new Integer(sz), new Integer(i), ring, done)) 
+        Props.create(classOf[RingActor], Integer.valueOf(sz), Integer.valueOf(i), ring, done)) 
     }
     ring(0) ! 7
     assert(Await.result(done.future, 10.seconds))

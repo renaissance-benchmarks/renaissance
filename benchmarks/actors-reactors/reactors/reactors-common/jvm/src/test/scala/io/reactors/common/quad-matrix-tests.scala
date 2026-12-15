@@ -39,8 +39,8 @@ class QuadMatrixCheck extends Properties("QuadMatrix") with ExtendedProperties {
     stackTraced {
       val quad = new QuadMatrix[Int]
       val rand = new Random(sz)
-      val xs = rand.shuffle((0 until sz).to[mutable.Buffer])
-      val ys = rand.shuffle((0 until sz).to[mutable.Buffer])
+      val xs = rand.shuffle((0 until sz).to(mutable.Buffer))
+      val ys = rand.shuffle((0 until sz).to(mutable.Buffer))
 
       for (x0 <- 0 until sz; y0 <- 0 until sz) {
         val x = xs(x0)
@@ -64,8 +64,8 @@ class QuadMatrixCheck extends Properties("QuadMatrix") with ExtendedProperties {
     stackTraced {
       val quad = new QuadMatrix[Int]
       val rand = new Random(sz - 1)
-      val xs = rand.shuffle((0 until (4 * sz)).to[mutable.Buffer]).take(sz / 2)
-      val ys = rand.shuffle((0 until (4 * sz)).to[mutable.Buffer]).take(sz / 2)
+      val xs = rand.shuffle((0 until (4 * sz)).to(mutable.Buffer)).take(sz / 2)
+      val ys = rand.shuffle((0 until (4 * sz)).to(mutable.Buffer)).take(sz / 2)
 
       for (x <- xs; y <- ys) quad(x, y) = x * y
 
@@ -82,8 +82,8 @@ class QuadMatrixCheck extends Properties("QuadMatrix") with ExtendedProperties {
     stackTraced {
       val quad = new QuadMatrix[Int]
       val rand = new Random(sz + 1)
-      val xs = rand.shuffle((0 until sz).to[mutable.Buffer])
-      val ys = rand.shuffle((0 until sz).to[mutable.Buffer])
+      val xs = rand.shuffle((0 until sz).to(mutable.Buffer))
+      val ys = rand.shuffle((0 until sz).to(mutable.Buffer))
 
       for ((x, y) <- xs.zip(ys)) quad(x, y) = x * y
 
@@ -115,8 +115,8 @@ class QuadMatrixCheck extends Properties("QuadMatrix") with ExtendedProperties {
     stackTraced {
       val quad = new QuadMatrix[Int]
       val rand = new Random(sz + 2)
-      val xs = rand.shuffle((0 until sz).to[mutable.Buffer])
-      val ys = rand.shuffle((0 until sz).to[mutable.Buffer])
+      val xs = rand.shuffle((0 until sz).to(mutable.Buffer))
+      val ys = rand.shuffle((0 until sz).to(mutable.Buffer))
 
       for ((x, y) <- xs.zip(ys)) {
         quad(x, y) = x * y
@@ -177,8 +177,8 @@ class QuadMatrixCheck extends Properties("QuadMatrix") with ExtendedProperties {
     stackTraced {
       val quad = new QuadMatrix[(Int, Int)]
       val rand = new Random(sz + 17)
-      val xs = rand.shuffle((0 until sz).to[mutable.Buffer])
-      val ys = rand.shuffle((0 until sz).to[mutable.Buffer])
+      val xs = rand.shuffle((0 until sz).to(mutable.Buffer))
+      val ys = rand.shuffle((0 until sz).to(mutable.Buffer))
 
       for ((x, y) <- xs.zip(ys)) {
         quad(x, y) = (x, y)

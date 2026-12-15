@@ -12,8 +12,8 @@ public class Connector<T> {
 
   Connector(io.reactors.Connector<T> self) {
     this.self = self;
-    this.events = new Events(self.events());
-    this.channel = new Channel(self.channel());
+    this.events = new Events<>(self.events());
+    this.channel = new Channel<>(self.channel());
   }
 
   public Events<T> events() {

@@ -5,6 +5,7 @@ package io.reactors.common
 import scala.collection._
 import Conc._
 import org.scalameter.api._
+import org.scalameter.Parameters
 
 
 
@@ -12,6 +13,18 @@ trait ConcUtils extends Bench.OfflineReport {
 
   override def historian =
     org.scalameter.reporting.RegressionReporter.Historian.Complete()
+
+  // ScalaMeter generators only have a full cross join (`cross`). The
+  // benchmarks below need a positional zip that pairs the n-th values
+  // of two generators.
+  implicit class GenZipOps[T](val self: Gen[T]) {
+    def zip[S](that: Gen[S]): Gen[(T, S)] = new Gen[(T, S)] {
+      def warmupset = self.warmupset.zip(that.warmupset)
+      def dataset = self.dataset.zip(that.dataset).map { case (p1, p2) => p1 ++ p2 }
+      def generate(params: Parameters) = (self.generate(params), that.generate(params))
+      def cardinality = math.min(self.cardinality, that.cardinality)
+    }
+  }
 
   def sizes(from: Int, until: Int) = Gen.range("size")(from, until, (until - from) / 4)
 
@@ -60,9 +73,9 @@ trait ConcUtils extends Bench.OfflineReport {
 
 class ConcTimeBenches extends ConcUtils {
   val opts = Context(
-    exec.minWarmupRuns -> 60,
-    exec.maxWarmupRuns -> 120,
-    exec.independentSamples -> 3
+    exec.minWarmupRuns := 60,
+    exec.maxWarmupRuns := 120,
+    exec.independentSamples := 3
   )
 
   performance of "foreach" config(opts) in {
@@ -238,10 +251,10 @@ class ConcTimeBenches extends ConcUtils {
     using(
       vectors(300, 1500) zip vectors(30, 150).rename("size" -> "thatSize")
     ) curve("Vector") config(
-      exec.minWarmupRuns -> 1,
-      exec.maxWarmupRuns -> 1,
-      exec.benchRuns -> 2,
-      exec.independentSamples -> 1
+      exec.minWarmupRuns := 1,
+      exec.maxWarmupRuns := 1,
+      exec.benchRuns := 2,
+      exec.independentSamples := 1
     ) in { case (vector, thatVector) =>
       var i = 0
       while (i < 10000) {
@@ -253,8 +266,8 @@ class ConcTimeBenches extends ConcUtils {
 
   performance of "apply" config(
     opts ++ Context(
-      exec.benchRuns -> 10,
-      exec.independentSamples -> 1
+      exec.benchRuns := 10,
+      exec.independentSamples := 1
     )
   ) in {
     using(concs(3000, 150000)) curve("ConcList") in { conc =>
@@ -325,8 +338,8 @@ class ConcMemoryBenches extends ConcUtils {
   override def measurer = new Executor.Measurer.MemoryFootprint
 
   val memoryOpts = Context(
-    exec.independentSamples -> 3,
-    exec.benchRuns -> 3
+    exec.independentSamples := 3,
+    exec.benchRuns := 3
   )
 
   performance of "memory" config(memoryOpts) in {

@@ -17,7 +17,7 @@ class UnrolledRing[@specialized(Byte, Short, Int, Float, Long, Double) T](
   private[reactors] var end: Node[T] = _
   private[reactors] var rawSize: Int = _
 
-  private[reactors] def init(a: Arrayable[T]) {
+  private[reactors] def init(a: Arrayable[T]): Unit = {
     start = new Node(arrayable.newRawArray(INITIAL_NODE_LENGTH), 0, 0)
     start.next = start
     end = start
@@ -26,14 +26,14 @@ class UnrolledRing[@specialized(Byte, Short, Int, Float, Long, Double) T](
 
   init(arrayable)
 
-  private[reactors] final def advance() {
+  private[reactors] final def advance(): Unit = {
     if (start.isEmpty && start.next.nonEmpty && start != end) {
       start.reset()
       start = start.next
     }
   }
 
-  def clear() {
+  def clear(): Unit = {
     init(arrayable)
   }
 
@@ -54,7 +54,7 @@ class UnrolledRing[@specialized(Byte, Short, Int, Float, Long, Double) T](
     else throw new NoSuchElementException("empty")
   }
 
-  def enqueue(elem: T) {
+  def enqueue(elem: T): Unit = {
     end.enqueue(this, elem)
     rawSize += 1
   }
@@ -72,8 +72,8 @@ class UnrolledRing[@specialized(Byte, Short, Int, Float, Long, Double) T](
     at
   }
 
-  def foreach(f: T => Unit) {
-    @tailrec def foreach(n: Node[T]) {
+  def foreach(f: T => Unit): Unit = {
+    @tailrec def foreach(n: Node[T]): Unit = {
       val array = n.array
       var i = n.start
       while (i < n.until) {
@@ -127,12 +127,12 @@ object UnrolledRing {
 
     def head = array(start)
 
-    def reset() {
+    def reset(): Unit = {
       start = 0
       until = 0
     }
 
-    private def reserve(ring: UnrolledRing[T]) {
+    private def reserve(ring: UnrolledRing[T]): Unit = {
       val nextlen = math.min(MAXIMUM_NODE_LENGTH, array.length * 4)
       val fresh = new Node[T](ring.arrayable.newRawArray(nextlen), 0, 0)
       fresh.next = this.next
@@ -140,7 +140,7 @@ object UnrolledRing {
       ring.end = fresh
     }
 
-    def enqueue(ring: UnrolledRing[T], elem: T) {
+    def enqueue(ring: UnrolledRing[T], elem: T): Unit = {
       if (until < array.length) {
         array(until) = elem
         until += 1

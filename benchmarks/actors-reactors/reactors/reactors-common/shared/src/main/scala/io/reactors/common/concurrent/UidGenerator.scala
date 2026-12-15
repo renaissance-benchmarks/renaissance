@@ -20,7 +20,7 @@ class UidGenerator(val scalability: Int) {
    *  necessarily come one after the other.
    */
   def generate(): Long = {
-    val pos = Thread.currentThread.getId.toInt % localCounters.length()
+    val pos = Platform.currentThreadId.toInt % localCounters.length()
 
     @tailrec def get(): Long = {
       val v = localCounters.get(pos)

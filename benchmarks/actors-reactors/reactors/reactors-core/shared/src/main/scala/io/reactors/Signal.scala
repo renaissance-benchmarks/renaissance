@@ -249,7 +249,7 @@ object Signal {
             zipped.toCold(op(s1(), s2()))
           case Seq(s) => s
         }
-        levelsigs = nextLevel.toBuffer
+        levelsigs = nextLevel.toSeq
       }
       levelsigs(0).toSignal(levelsigs(0)())
     }
@@ -327,7 +327,7 @@ object Signal {
     private var liveCount = ss.length
     private val computeValue = f(ss)
     if (liveCount == 0) target.unreact()
-    def react(x: T, hint: Any) {
+    def react(x: T, hint: Any): Unit = {
       val v = try {
         computeValue()
       } catch {
@@ -337,10 +337,10 @@ object Signal {
       }
       target.react(v, null)
     }
-    def except(t: Throwable) {
+    def except(t: Throwable): Unit = {
       target.except(t)
     }
-    def unreact() {
+    def unreact(): Unit = {
       liveCount -= 1
       if (liveCount == 0) target.unreact()
     }
@@ -401,7 +401,7 @@ object Signal {
     val op: (T, T) => S,
     var last: T
   ) extends Observer[T] {
-    def react(x: T, hint: Any) {
+    def react(x: T, hint: Any): Unit = {
       val d = try {
         op(x, last)
       } catch {
@@ -524,7 +524,7 @@ object Signal {
     )
     def apply() = self.apply()
     def isEmpty = self.isEmpty
-    def unsubscribe() {
+    def unsubscribe(): Unit = {
       subscription.unsubscribe()
       self.unsubscribe()
     }

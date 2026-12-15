@@ -34,7 +34,7 @@ class IVar[@spec(Int, Long, Double) T] extends Signal[T] {
   private var value: T = _
   private var pushSource: Events.PushSource[T] = _
 
-  private[reactors] def init(dummy: IVar[T]) {
+  private[reactors] def init(dummy: IVar[T]): Unit = {
     pushSource = new Events.PushSource[T]
   }
 

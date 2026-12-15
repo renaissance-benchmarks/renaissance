@@ -28,7 +28,8 @@ with Matchers with BeforeAndAfterAll {
 
   val system = ReactorSystem.default("TestSystem")
 
-  implicit override def executionContext = ExecutionContext.Implicits.global
+  implicit override def executionContext: scala.concurrent.ExecutionContext =
+    io.reactors.common.concurrent.Platform.globalExecutionContext
 
   test("periodic timer should fire 3 times") {
     val done = Promise[Boolean]()
@@ -53,7 +54,7 @@ with Matchers with BeforeAndAfterAll {
     }
   }
 
-  override def afterAll() {
+  override def afterAll(): Unit = {
     system.shutdown()
   }
 
@@ -100,7 +101,8 @@ class CustomServiceTest extends AsyncFunSuite
 with Matchers with BeforeAndAfterAll with AsyncTimeLimitedTests {
   val system = ReactorSystem.default("TestSystem")
 
-  implicit override def executionContext = ExecutionContext.Implicits.global
+  implicit override def executionContext: scala.concurrent.ExecutionContext =
+    io.reactors.common.concurrent.Platform.globalExecutionContext
 
   def timeLimit = 10.seconds
 
@@ -112,7 +114,7 @@ with Matchers with BeforeAndAfterAll with AsyncTimeLimitedTests {
     }
   }
 
-  override def afterAll() {
+  override def afterAll(): Unit = {
     system.shutdown()
   }
 }
@@ -121,7 +123,7 @@ with Matchers with BeforeAndAfterAll with AsyncTimeLimitedTests {
 class CustomService(val system: ReactorSystem) extends Protocol.Service {
   val cell = RCell(0)
 
-  def shutdown() {}
+  def shutdown(): Unit = {}
 }
 
 
@@ -142,7 +144,8 @@ with Matchers with BeforeAndAfterAll with AsyncTimeLimitedTests {
 
   def timeLimit = 10.seconds
 
-  implicit override def executionContext = ExecutionContext.Implicits.global
+  implicit override def executionContext: scala.concurrent.ExecutionContext =
+    io.reactors.common.concurrent.Platform.globalExecutionContext
 
   test("existing channel should be awaited") {
     val done = Promise[Boolean]()
@@ -184,7 +187,7 @@ with Matchers with BeforeAndAfterAll with AsyncTimeLimitedTests {
     done.future.map(t => assert(t))
   }
 
-  override def afterAll() {
+  override def afterAll(): Unit = {
     system.shutdown()
   }
 }

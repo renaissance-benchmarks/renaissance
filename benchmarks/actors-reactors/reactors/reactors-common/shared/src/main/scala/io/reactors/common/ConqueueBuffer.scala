@@ -21,7 +21,7 @@ class ConqueueBuffer[@specialized(Byte, Char, Int, Long, Float, Double) T: Class
   private var rightIndex: Int = 0
   private var rightStart: Int = 0
 
-  private def init(dummy: ConqueueBuffer[T]) {
+  private def init(dummy: ConqueueBuffer[T]): Unit = {
     leftChunk = new Array[T](k)
     leftIndex = k - 1
     leftStart = k - 1
@@ -47,15 +47,15 @@ class ConqueueBuffer[@specialized(Byte, Char, Int, Long, Float, Double) T: Class
 
   def nonEmpty = !isEmpty
 
-  private def leftEnsureSize(n: Int) {
+  private def leftEnsureSize(n: Int): Unit = {
     if (leftChunk.length < n) leftChunk = new Array[T](n)
   }
 
-  private def rightEnsureSize(n: Int) {
+  private def rightEnsureSize(n: Int): Unit = {
     if (rightChunk.length < n) rightChunk = new Array[T](n)
   }
 
-  private def pullLeft() {
+  private def pullLeft(): Unit = {
     if (conqueue.nonEmpty) {
       val head = ConcUtils.head(conqueue)
       conqueue = ConcUtils.popHeadTop(conqueue)
@@ -132,7 +132,7 @@ class ConqueueBuffer[@specialized(Byte, Char, Int, Long, Float, Double) T: Class
     conqueue = ConcUtils.pushHeadTop(conqueue, new Chunk(chunk, sz, k))
   }
 
-  private def expandLeft() {
+  private def expandLeft(): Unit = {
     packLeft()
     leftChunk = new Array[T](k)
     leftIndex = k - 1
@@ -148,7 +148,7 @@ class ConqueueBuffer[@specialized(Byte, Char, Int, Long, Float, Double) T: Class
     conqueue = ConcUtils.pushLastTop(conqueue, new Chunk(chunk, sz, k))
   }
 
-  private def expandRight() {
+  private def expandRight(): Unit = {
     packRight()
     rightChunk = new Array[T](k)
     rightIndex = 0
@@ -205,7 +205,7 @@ class ConqueueBuffer[@specialized(Byte, Char, Int, Long, Float, Double) T: Class
     result
   }
 
-  def clear() {
+  def clear(): Unit = {
     init(this)
   }
 

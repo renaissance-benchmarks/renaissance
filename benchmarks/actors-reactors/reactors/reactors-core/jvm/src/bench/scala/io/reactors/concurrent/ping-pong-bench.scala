@@ -20,16 +20,15 @@ import scala.util.Failure
 
 class PingPongBench extends JBench.OfflineReport {
   override def defaultConfig = Context(
-    exec.minWarmupRuns -> 80,
-    exec.maxWarmupRuns -> 120,
-    exec.benchRuns -> 72,
-    exec.independentSamples -> 6,
-    verbose -> true
+    exec.minWarmupRuns := 80,
+    exec.maxWarmupRuns := 120,
+    exec.benchRuns := 72,
+    exec.independentSamples := 6,
+    verbose := true
   )
 
   override def reporter = Reporter.Composite(
     new RegressionReporter(tester, historian),
-    new MongoDbReporter[Double],
     new HtmlReporter(true)
   )
 
@@ -73,11 +72,11 @@ class PingPongBench extends JBench.OfflineReport {
 
   var actorSystem: ActorSystem = _
 
-  def akkaPingPongSetup() {
+  def akkaPingPongSetup(): Unit = {
     actorSystem = ActorSystem("actor-bench")
   }
 
-  def akkaPingPongTeardown() {
+  def akkaPingPongTeardown(): Unit = {
     actorSystem.terminate()
   }
 
@@ -89,9 +88,9 @@ class PingPongBench extends JBench.OfflineReport {
   def akkaPingPong(sz: Int) = {
     val done = Promise[Boolean]()
     val pong = actorSystem.actorOf(
-      Props.create(classOf[PingPongBench.Pong], new Integer(sz)))
+      Props.create(classOf[PingPongBench.Pong], Integer.valueOf(sz)))
     val ping = actorSystem.actorOf(
-      Props.create(classOf[PingPongBench.Ping], pong, new Integer(sz), done))
+      Props.create(classOf[PingPongBench.Ping], pong, Integer.valueOf(sz), done))
 
     assert(Await.result(done.future, 10.seconds))
   }
@@ -104,7 +103,7 @@ object PingPongBench {
     def receive = {
       case _ =>
         left -= 1
-        sender ! "pong"
+        sender() ! "pong"
         if (left == 0) context.stop(self)
     }
   }
@@ -117,7 +116,7 @@ object PingPongBench {
       case _ =>
         left -= 1
         if (left > 0) {
-          sender ! "ping"
+          sender() ! "ping"
         } else {
           done.success(true)
           context.stop(self)

@@ -24,7 +24,7 @@ class RCell[@spec(Int, Long, Double) T] private[reactors] (
 ) extends Signal[T] with Observer[T] {
   private var pushSource: Events.PushSource[T] = _
 
-  private[reactors] def init(dummy: RCell[T]) {
+  private[reactors] def init(dummy: RCell[T]): Unit = {
     pushSource = new Events.PushSource[T]
   }
 
@@ -80,7 +80,7 @@ class RCell[@spec(Int, Long, Double) T] private[reactors] (
 
   /** Does nothing -- a cell never unreacts.
    */
-  def unreact() {}
+  def unreact(): Unit = {}
 
   def onReaction(obs: Observer[T]): Subscription = {
     if (hasValue) obs.react(value, null)

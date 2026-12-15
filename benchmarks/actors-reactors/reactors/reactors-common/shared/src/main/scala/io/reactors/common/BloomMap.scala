@@ -137,7 +137,7 @@ class BloomMap[K >: Null <: AnyRef: Arrayable, @specialized(Int, Long) V: Arraya
     }
   }
 
-  private def resizeBloomFilter() {
+  private def resizeBloomFilter(): Unit = {
     bloom = new Array(keytable.length / 2)
     var i = 0
     while (i < keytable.length) {
@@ -188,7 +188,11 @@ class BloomMap[K >: Null <: AnyRef: Arrayable, @specialized(Int, Long) V: Arraya
       while (pos < 4) {
         val curr = keytable(pos)
         if (curr eq key) {
-          return valtable(pos)
+          val previousValue = valtable(pos)
+          keytable(pos) = null
+          valtable(pos) = rawNil
+          rawSize -= 1
+          return previousValue
         }
         pos += 1
       }
@@ -246,11 +250,11 @@ object BloomMap {
 
   class Spec[@specialized(Int, Long) T]
 
-  implicit val intSpec = new Spec[Int]
+  implicit val intSpec: io.reactors.common.BloomMap.Spec[Int] = new Spec[Int]
 
-  implicit val longSpec = new Spec[Long]
+  implicit val longSpec: io.reactors.common.BloomMap.Spec[Long] = new Spec[Long]
 
   private val anySpecValue = new Spec[Any]
 
-  implicit def anySpec[T] = anySpecValue.asInstanceOf[Spec[T]]
+  implicit def anySpec[T]: Spec[T] = anySpecValue.asInstanceOf[Spec[T]]
 }

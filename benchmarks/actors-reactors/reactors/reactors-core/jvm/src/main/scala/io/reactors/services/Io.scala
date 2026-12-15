@@ -12,5 +12,5 @@ import java.nio.charset.Charset
 class Io(val system: ReactorSystem) extends Protocol.Service {
   val defaultCharset = Charset.defaultCharset.name
 
-  def shutdown() {}
+  def shutdown(): Unit = {}
 }

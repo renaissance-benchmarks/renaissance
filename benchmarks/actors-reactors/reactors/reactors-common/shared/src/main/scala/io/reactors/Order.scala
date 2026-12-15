@@ -78,7 +78,7 @@ object Order {
       else 1
   }
 
-  implicit def fromOrdering[T <: AnyRef: Ordering] = new Order[T] {
+  implicit def fromOrdering[T <: AnyRef: Ordering]: Order[T] = new Order[T] {
     val ordering = implicitly[Ordering[T]]
     def compare(x: T, y: T) = ordering.compare(x, y)
   }

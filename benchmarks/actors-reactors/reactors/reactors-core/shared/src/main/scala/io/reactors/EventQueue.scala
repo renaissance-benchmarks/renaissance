@@ -77,8 +77,8 @@ object EventQueue {
   extends EventQueue[T] {
     def enqueue(x: T) = 0
     def dequeue()(implicit s: Spec[T]) = 0
-    def bypass(x: T) {}
-    def unreact() {}
+    def bypass(x: T): Unit = {}
+    def unreact(): Unit = {}
     def size = 0
     val events = new Events.Never[T]
   }
@@ -117,7 +117,7 @@ object EventQueue {
       remaining
     }
 
-    def bypass(x: T) {
+    def bypass(x: T): Unit = {
       emitter.react(x)
     }
 

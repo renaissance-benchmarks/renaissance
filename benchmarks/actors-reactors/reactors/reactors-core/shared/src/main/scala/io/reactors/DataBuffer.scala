@@ -61,7 +61,7 @@ object DataBuffer {
     def input: Data = rawInput
 
     def hasMore: Boolean = {
-      rawInput == rawOutput && rawInput.remainingReadSize == 0
+      rawInput == rawOutput && rawInput.remainingReadSize > 0
     }
   }
 

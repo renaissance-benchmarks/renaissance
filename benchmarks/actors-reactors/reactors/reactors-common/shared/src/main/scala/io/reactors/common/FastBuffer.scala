@@ -12,13 +12,13 @@ class FastBuffer[M >: Null <: AnyRef](initialSize: Int = 4) {
 
   def apply(idx: Int) = array(idx).get
 
-  def addEntry(elem: M) {
+  def addEntry(elem: M): Unit = {
     if (size == array.length) growArray()
     array(size) = new Ref(elem)
     size += 1
   }
 
-  def removeEntry(elem: M) {
+  def removeEntry(elem: M): Unit = {
     var i = 0
     while (i < size) {
       if (array(i).get eq elem) {
@@ -29,7 +29,7 @@ class FastBuffer[M >: Null <: AnyRef](initialSize: Int = 4) {
     }
   }
 
-  def invalidateEntry(elem: M) {
+  def invalidateEntry(elem: M): Unit = {
     var i = 0
     while (i < size) {
       if (array(i).get eq elem) {
@@ -40,13 +40,13 @@ class FastBuffer[M >: Null <: AnyRef](initialSize: Int = 4) {
     }
   }
 
-  protected[reactors] def addRef(ref: Ref[M]) {
+  protected[reactors] def addRef(ref: Ref[M]): Unit = {
     if (size == array.length) growArray()
     array(size) = ref
     size += 1
   }
 
-  def removeEntryAt(idx: Int) {
+  def removeEntryAt(idx: Int): Unit = {
     if (idx < size) {
       array(idx) = array(size - 1)
       array(size - 1) = null
@@ -54,7 +54,7 @@ class FastBuffer[M >: Null <: AnyRef](initialSize: Int = 4) {
     } else throw new IndexOutOfBoundsException
   }
 
-  private def growArray() {
+  private def growArray(): Unit = {
     val oldarray = array
     val oldsize = size
     array = new Array[Ref[M]](array.length * 2)
@@ -72,5 +72,6 @@ class FastBuffer[M >: Null <: AnyRef](initialSize: Int = 4) {
 
   override def toString =
     getClass.getSimpleName +
-    array.filter(_ != null).map(_.get).mkString(s"($size, ${array.length}:", ", ", ")")
+    array.iterator.filter(_ != null).map(_.get)
+      .mkString(s"($size, ${array.length}:", ", ", ")")
 }
