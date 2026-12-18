@@ -292,6 +292,7 @@ lazy val actorsReactorsBenchmarks = (project in file("benchmarks/actors-reactors
 
 val sparkVersion = "3.5.3"
 val hadoopVersion = "3.3.6"
+val objenesisVersion = "3.6"
 
 /**
  * Provides modified 'UserGroupInformation' class to be patched into hadoop-client-api JAR.
@@ -331,6 +332,26 @@ lazy val sparkUnsafePatch = (project in file("benchmarks/apache-spark/spark-unsa
     publishMavenStyle := false
   )
 
+/**
+ * Provides modified 'StdInstantiatorStrategy' class to be patched into objenesis JAR.
+ *
+ * The modified class creates instances using 'Unsafe.allocateInstance()' instead of a
+ * constructor obtained from the 2-arg variant of the internal
+ * 'ReflectionFactory.newConstructorForSerialization()' method, which was disabled
+ * in Java 28. Upstream Objenesis is about to make the same change in version 3.7.
+ *
+ * Allows using Kryo serialization in Spark with Java 28+ without having to specify
+ * '-Djdk.reflect.allowNonSerializableConstruction=true' on the command line.
+ */
+lazy val objenesisPatch = (project in file("benchmarks/apache-spark/objenesis"))
+  .settings(
+    commonSettingsNoScala,
+    patchedJarPrefix := "objenesis",
+    patchedJavaRelease := Some(28),
+    libraryDependencies += ("org.objenesis" % "objenesis" % objenesisVersion intransitive ()),
+    publishMavenStyle := false
+  )
+
 lazy val apacheSparkBenchmarks = (project in file("benchmarks/apache-spark"))
   .settings(
     name := "apache-spark",
@@ -345,6 +366,7 @@ lazy val apacheSparkBenchmarks = (project in file("benchmarks/apache-spark"))
     Runtime / dependencyClasspathAsJars := Patcher.remapPatchedJarFilesTask
       .dependsOn(Patcher.patchJarUsingProjectClassesTask(hadoopClientApiPatch))
       .dependsOn(Patcher.patchJarUsingProjectClassesTask(sparkUnsafePatch))
+      .dependsOn(Patcher.patchJarUsingProjectClassesTask(objenesisPatch))
       .value,
     // Exclude legacy logging libraries.
     excludeDependencies ++= Seq(
@@ -369,6 +391,8 @@ lazy val apacheSparkBenchmarks = (project in file("benchmarks/apache-spark"))
       "org.glassfish.jersey.containers" % "jersey-container-servlet" % jerseyVersion,
       "org.glassfish.jersey.core" % "jersey-server" % jerseyVersion,
       "org.glassfish.jersey.inject" % "jersey-hk2" % jerseyVersion,
+      // Force newer version of Objenesis (targeted by objenesisPatch).
+      "org.objenesis" % "objenesis" % objenesisVersion,
       // Force common versions of other dependencies.
       "com.github.luben" % "zstd-jni" % zstdJniVersion,
       "com.google.guava" % "guava" % guavaVersion,
