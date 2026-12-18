@@ -1,9 +1,5 @@
 package org.renaissance.scala.sat
 
-import cafesat.api.FormulaBuilder.and
-import cafesat.api.FormulaBuilder.or
-import cafesat.api.FormulaBuilder.propVar
-import cafesat.api.Solver.solveForSatisfiability
 import org.renaissance.Benchmark
 import org.renaissance.Benchmark._
 import org.renaissance.BenchmarkContext
@@ -12,157 +8,121 @@ import org.renaissance.BenchmarkResult.ValidationException
 import org.renaissance.BenchmarkResult.Validators
 import org.renaissance.License
 
-object Solver {
-
-  /**
-   * Solver takes a sudoku problem as a matrix of optional integers
-   * and fills in the missing values to form a correct Sudoku grid.
-   */
-  def solve(sudoku: Array[Array[Option[Int]]]): Option[Array[Array[Int]]] = {
-
-    /**
-     * Each slot on the Sudoku board has 9 associated variables (V0..V8),
-     * each variable Vi denoting whether the digit Vi was chosen for the
-     * respective slot.
-     */
-    require(sudoku.length == 9)
-    require(sudoku.forall(row => row.length == 9))
-
-    val vars = sudoku.map(row => row.map(_ => Array.fill(9)(propVar())))
-
-    /**
-     * There should be at least one digit chosen for each sudoku slot.
-     */
-    val onePerEntry = vars.flatMap(row => row.map(vs => or(vs.toIndexedSeq: _*)))
-
-    /**
-     * There must be at most one any digit in each 3x3 table.
-     * Here, `k` is the variable (digit), `i` and `j` are the coordinates of the 3x3 tables,
-     * `r1` and `r2` are row pairs within the 3x3 table, and `c1` and `c2` are pairs of
-     * columns within the 3x3 table.
-     */
-    val uniqueInGrid1 =
-      for (
-        k <- 0 to 8; i <- 0 to 2; j <- 0 to 2; r <- 0 to 2;
-        c1 <- 0 to 1; c2 <- c1 + 1 to 2
-      )
-        yield !vars(3 * i + r)(3 * j + c1)(k) || !vars(3 * i + r)(3 * j + c2)(k)
-
-    val uniqueInGrid2 =
-      for (
-        k <- 0 to 8; i <- 0 to 2; j <- 0 to 2; r1 <- 0 to 2;
-        c1 <- 0 to 2; c2 <- 0 to 2; r2 <- r1 + 1 to 2
-      )
-        yield !vars(3 * i + r1)(3 * j + c1)(k) || !vars(3 * i + r2)(3 * j + c2)(k)
-
-    /**
-     * In the respective column, there should be at most one unique digit.
-     */
-    val uniqueInColumns =
-      for (c <- 0 to 8; k <- 0 to 8; r1 <- 0 to 7; r2 <- r1 + 1 to 8)
-        yield !vars(r1)(c)(k) || !vars(r2)(c)(k)
-
-    /**
-     * In the respective row, there should be at most one unique digit.
-     */
-    val uniqueInRows =
-      for (r <- 0 to 8; k <- 0 to 8; c1 <- 0 to 7; c2 <- c1 + 1 to 8)
-        yield !vars(r)(c1)(k) || !vars(r)(c2)(k)
-
-    /**
-     * Force entry with a possible number.
-     */
-    val forcedEntries =
-      for (r <- 0 to 8; c <- 0 to 8 if sudoku(r)(c).isDefined)
-        yield or(vars(r)(c)(sudoku(r)(c).get - 1))
-
-    /**
-     * All constraints for a sudoku problem.
-     */
-    val allConstraints = onePerEntry ++ uniqueInColumns ++ uniqueInRows ++
-      uniqueInGrid1 ++ uniqueInGrid2 ++ forcedEntries
-
-    /**
-     * The whole grid should Satisfy all constraints.
-     */
-    solveForSatisfiability(and(allConstraints.toIndexedSeq: _*))
-      .map(model => vars.map(row => row.map(vs => vs.indexWhere(v => model(v)) + 1)))
-  }
-
-}
-
 @Name("scala-doku")
-@Group("scala")
 @Group("scala-sat")
-@Summary("Solves Sudoku Puzzles using Scala collections.")
+@Group("scala") // With Scala 3, the primary group goes last.
+@Summary("Solves Sudoku Puzzles using CafeSAT solver.")
 @Licenses(Array(License.MIT))
 @Repetitions(20)
-@Configuration(name = "test")
+@Parameter(
+  name = "puzzles",
+  //
+  // How long a puzzle takes to solve depends on which cells are punched out, not
+  // only on how many. A few more holes can turn a puzzle solved in milliseconds
+  // into one that takes minutes. Similarly, generating a solved grid can take
+  // minutes for some seeds (values 18, 38, 60, 63, 69, 141, 149, 198, 390 and
+  // 405 generate grids with box widths from 3 to 6 within half a second).
+  //
+  // Each row describes one puzzle, so that the repetition time can be tuned
+  // more easily by tweaking a single puzzle without affecting the others.
+  //
+  defaultValue = "box_width,hole_count,seed;" +
+    "4,160,198;" +
+    "4,190,405;" +
+    "5,305,18;" +
+    "5,310,149;" +
+    "5,310,405;" +
+    "5,315,38;" +
+    "5,315,60;" +
+    "5,320,141;" +
+    "6,550,141;" +
+    "6,550,405",
+  summary = "Puzzles to be solved in each repetition. Generated from their seeds on startup."
+)
+@Configuration(
+  name = "test",
+  settings = Array("puzzles = box_width,hole_count,seed; 3,40,18")
+)
 @Configuration(name = "jmh")
 final class ScalaDoku extends Benchmark {
-
-  /*
-   * An arbitrary solved sudoku puzzle. The puzzle is copied and some entries
-   * are changed to have an unsolved version for the algorithm to solve it again.
-   */
-  private val SOLVED_PUZZLE = Array(
-    Array(6, 7, 9, 2, 8, 5, 3, 1, 4),
-    Array(1, 4, 8, 9, 6, 3, 5, 2, 7),
-    Array(2, 3, 5, 1, 7, 4, 8, 6, 9),
-    Array(5, 6, 4, 3, 1, 9, 2, 7, 8),
-    Array(8, 1, 3, 5, 2, 7, 4, 9, 6),
-    Array(9, 2, 7, 8, 4, 6, 1, 5, 3),
-    Array(3, 8, 6, 7, 5, 1, 9, 4, 2),
-    Array(7, 5, 2, 4, 9, 8, 6, 3, 1),
-    Array(4, 9, 1, 6, 3, 2, 7, 8, 5)
-  )
-
-  private var puzzleWithAFewHoles: Array[Array[Option[Int]]] = _
-
-  private var puzzleWithOneHole: Array[Array[Option[Int]]] = _
-
-  private def preparePuzzleWithAFewHoles() = {
-    val result = SOLVED_PUZZLE.map(row => row.map(i => Some(i): Option[Int]))
-    result(0)(0) = None
-    result(4)(8) = None
-    result(7)(7) = None
-    result
-  }
-
-  private def preparePuzzleWithOneHole() = {
-    val result = SOLVED_PUZZLE.map(row => row.map(i => Some(i): Option[Int]))
-    result(2)(7) = None
-    result
-  }
+  private var puzzles: Seq[Array[Array[Option[Int]]]] = _
 
   override def setUpBeforeAll(c: BenchmarkContext): Unit = {
-    puzzleWithAFewHoles = preparePuzzleWithAFewHoles()
-    puzzleWithOneHole = preparePuzzleWithOneHole()
+    import scala.jdk.CollectionConverters.ListHasAsScala
+
+    puzzles = c
+      .parameter("puzzles")
+      .toCsvRows(row =>
+        Generator.puzzle(
+          row.get("box_width").toInt,
+          row.get("hole_count").toInt,
+          row.get("seed").toLong
+        )
+      )
+      .asScala
+      .toSeq
   }
 
   override def run(c: BenchmarkContext): BenchmarkResult = {
     Validators.compound(
-      new DokuResult(Solver.solve(puzzleWithAFewHoles), SOLVED_PUZZLE),
-      new DokuResult(Solver.solve(puzzleWithOneHole), SOLVED_PUZZLE)
+      puzzles.map(puzzle => new DokuResult(Solver.solve(puzzle), puzzle)): _*
     )
   }
 
-  final class DokuResult(actual: Option[Array[Array[Int]]], expected: Array[Array[Int]])
-    extends BenchmarkResult {
+  /**
+   * Validates a solved sudoku against the Sudoku rules rather than against
+   * one specific pre-computed solution. An underconstrained puzzle can have
+   * more than one valid completion, and any of them is a correct answer.
+   */
+  private final class DokuResult(
+    actual: Option[Array[Array[Int]]],
+    puzzle: Array[Array[Option[Int]]]
+  ) extends BenchmarkResult {
+
+    private val boxWidth = math.sqrt(puzzle.length).toInt
+
+    private val sudoku = new Sudoku(boxWidth)
+
+    private val width = sudoku.width
+
+    private def isPermutation(values: Seq[Int]): Boolean =
+      values.sorted == (1 to width)
+
+    /** Row, column or box not a permutation of 1..width, if any. */
+    private def findInvalidUnit(solution: Array[Array[Int]]): Option[String] = {
+      val namedUnits =
+        sudoku.rows.zipWithIndex.map { case (cells, row) => (s"Row $row", cells) } ++
+          sudoku.columns.zipWithIndex.map { case (cells, col) => (s"Column $col", cells) } ++
+          sudoku.boxes.zipWithIndex.map {
+            case (cells, box) => (s"Box (${box / boxWidth}, ${box % boxWidth})", cells)
+          }
+
+      namedUnits.iterator
+        .map {
+          case (name, cells) => (name, cells.map { case (row, col) => solution(row)(col) })
+        }
+        .find { case (_, values) => !isPermutation(values) }
+        .map {
+          case (name, values) => s"$name is not a permutation of 1..$width: $values"
+        }
+    }
+
+    /** Given (pre-filled) cell whose value changed in the solution, if any. */
+    private def findChangedGiven(solution: Array[Array[Int]]): Option[String] =
+      (for {
+        (r, c) <- sudoku.cells
+        givenValue <- puzzle(r)(c)
+        if solution(r)(c) != givenValue
+      } yield s"Given cell ($r, $c) changed from $givenValue to ${solution(r)(c)}").headOption
 
     override def validate(): Unit = {
-      if (actual.isEmpty) {
-        throw new ValidationException("Result array does not exist.")
+      val failure = actual match {
+        case None => Some("Result array does not exist.")
+        case Some(solution) =>
+          findInvalidUnit(solution)
+            .orElse(findChangedGiven(solution))
       }
-
-      for ((expectedSlice, index) <- expected.zipWithIndex) {
-        val actualSlice = actual.get(index)
-        if (!expectedSlice.sameElements(actualSlice)) {
-          throw new ValidationException(
-            s"Result row $index does not match the expected solution: actual ${actualSlice.toSeq}, expected ${expectedSlice.toSeq}"
-          )
-        }
-      }
+      failure.foreach(message => throw new ValidationException(message))
     }
   }
 

@@ -130,7 +130,8 @@ object Manip {
     require(isQuantifierFree(formula))
 
     def distribute(and1: Formula, and2: Formula): Formula = {
-      val (And(fs1), And(fs2)) = (and1, and2)
+      // and1 and and2 are guaranteed to be And by the caller.
+      val (And(fs1), And(fs2)) = (and1, and2): @unchecked
       And(fs1.flatMap{
         case Or(fss1) =>
           fs2.map{
@@ -175,65 +176,14 @@ object Manip {
 
     cleanTrueFalseCNF(mapPostorder(basicForm(formula), inductiveStep, t => t))
   }
-  //this transformation generate a much smaller formula, but the formula is only equisatisfiable to the original one
-  def conjunctiveNormalFormEquisat(formula: Formula): Formula = {
-    import scala.collection.mutable.HashMap
-    import scala.collection.mutable.ListBuffer
-
-    val representations = new HashMap[Formula, PredicateApplication]
-    val constraints = new ListBuffer[Formula]
-
-    //for each subformula, create a new representation and add the constraints while returning the representation
-    def inductionStep(subForm: Formula): Formula = subForm match {
-      case Not(f) => {
-        val repr = freshPropositionalVariable("P")
-        constraints += Or(Not(repr), Not(f))
-        constraints += Or(repr, f)
-        repr
-      }
-      case And(fs) => {
-        val repr = freshPropositionalVariable("P")
-        for(f <- fs)
-          constraints += Or(Not(repr), f)
-        constraints += Or(repr :: fs.map(Not(_)))
-        repr
-      }
-      case Or(fs) => {
-        val repr = freshPropositionalVariable("P")
-        constraints += Or(Not(repr) :: fs)
-        for(f <- fs)
-          constraints += Or(repr, Not(f))
-        repr
-      }
-      case Implies(f1, f2) => {
-        val repr = freshPropositionalVariable("P")
-        constraints += Or(Not(repr), Not(f1), f2)
-        constraints += Or(repr, f1)
-        constraints += Or(repr, Not(f2))
-        repr
-      }
-      case Iff(f1, f2) => {
-        val repr = freshPropositionalVariable("P")
-        constraints += Or(Not(repr), Not(f1), f2)
-        constraints += Or(Not(repr), f1, Not(f2))
-        constraints += Or(repr, Not(f1), Not(f2))
-        constraints += Or(repr, f1, f2)
-        repr
-      }
-      case _ => subForm
-    }
-
-    val repr = mapPostorder(formula, inductionStep _, (t: Term) => t)
-    constraints += repr
-     
-    cleanTrueFalseCNF(And(constraints.toList))
-  }
 
   private def cleanTrueFalseCNF(and: Formula): Formula = {
-    val And(ors) = and
+    // and is guaranteed to be And by the caller.
+    val And(ors) = and: @unchecked
     var falseOccurs = false
     val newOrs = ors.flatMap(or => {
-      val Or(lits) = or
+      // CNF is And of Ors, so each element of ors is guaranteed Or.
+      val Or(lits) = or: @unchecked
       var trueOccurs = false
       val newLits = lits.flatMap{
         case False() | Not(True()) => Nil
@@ -266,7 +216,8 @@ object Manip {
     require(isQuantifierFree(formula))
 
     def distribute(or1: Formula, or2: Formula): Formula = {
-      val (Or(fs1), Or(fs2)) = (or1, or2)
+      // or1 and or2 are guaranteed to be Or by the caller.
+      val (Or(fs1), Or(fs2)) = (or1, or2): @unchecked
       Or(fs1.flatMap{
         case And(fss1) =>
           fs2.map{
@@ -278,10 +229,12 @@ object Manip {
     }
 
     def cleanTrueFalse(or: Formula): Formula = {
-      val Or(ands) = or
+      // or is guaranteed to be Or by the caller.
+      val Or(ands) = or: @unchecked
       var trueOccurs = false
       val newAnds = ands.flatMap(and => {
-        val And(lits) = and
+        // DNF is Or of Ands, so each element of ands is guaranteed And.
+        val And(lits) = and: @unchecked
         var falseOccurs = false
         val newLits = lits.flatMap{
           case True() | Not(False()) => Nil
@@ -376,7 +329,7 @@ object Manip {
   def isPrenexNormalForm(formula: Formula): Boolean = formula match {
     case Forall(_, f) => isPrenexNormalForm(f)
     case Exists(_, f) => isPrenexNormalForm(f)
-	  case _ => forall(formula, (f: Formula) => f match {
+    case _ => forall(formula, (f: Formula) => f match {
       case Forall(_, _) | Exists(_, _) => false
       case _ => true
     })
@@ -434,7 +387,7 @@ object Manip {
   //prenex normal form and only universal quantifier: \forall x1, x2, ... F, where F is quant. free
   def isSkolemNormalForm(formula: Formula): Boolean = formula match {
     case Forall(_, f) => isPrenexNormalForm(f)
-	  case _ => forall(formula, (f: Formula) => f match {
+    case _ => forall(formula, (f: Formula) => f match {
       case Forall(_, _) | Exists(_, _) => false
       case _ => true
     })
@@ -444,7 +397,7 @@ object Manip {
   def skolemNormalForm(formula: Formula): Formula = {
     def rec(formula: Formula, scope: List[Variable]): Formula = formula match {
       case Exists(v, rest) => {
-        val skolemFunction = freshFunctionSymbol("f", scope.map(_.sort), v.sort)
+        val skolemFunction = freshFunctionSymbol("f", scope.map(_.sort), v.sort)(v.scope)
         val skolemTerm = FunctionApplication(skolemFunction, scope)
         val freshRest = substitute(rest, v, skolemTerm)
         rec(freshRest, scope)
@@ -464,7 +417,7 @@ object Manip {
 
     val skolemForm = skolemNormalForm(formula)
     val body = dropQuant(skolemForm)
-    val cnf = conjunctiveNormalForm(body) //This should be ok to use the equisat version without exponential blowup
+    val cnf = conjunctiveNormalForm(body)
     cnf
   }
 

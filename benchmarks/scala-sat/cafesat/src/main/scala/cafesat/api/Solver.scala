@@ -78,7 +78,7 @@ object Solver {
       case True() => Some(Map()) //TODO: provide random values
       case False() => None
       case _ => {
-        val (clauses, nbVars, mapping) = ConjunctiveNormalForm(simplify(f))
+        val (clauses, nbVars, mapping) = ConjunctiveNormalForm(simpleF)
         val s = new USolver(nbVars)
         clauses.foreach(s.addClause(_))
         val solveRes = s.solve()
